@@ -1,0 +1,35 @@
+/* Desktop module windows: transparent, nothing but the themed piece. */
+html, body { margin: 0; background: transparent !important; overflow: hidden; height: 100%; }
+#app { height: 100%; }
+.ov { width: 100%; height: 100%; -webkit-font-smoothing: antialiased; user-select: none; }
+.ov .dk-tip { display: none; }
+
+.ov-dock { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 10px; box-sizing: border-box; }
+.ov-dock.pos-right { justify-content: flex-end; }
+.ov-dock.pos-left { justify-content: flex-start; }
+.ov-dock.pos-bottom { align-items: flex-end; }
+
+.ov-island { width: 100%; height: 100%; display: flex; justify-content: center; align-items: flex-start; padding: 6px 10px 10px; box-sizing: border-box; }
+.ov-island .island:not(.open) { cursor: default; }
+.ov-island.open .island { width: 100%; animation: grow .18s ease-out; }
+@keyframes grow { from { transform: scale(.92); opacity: .6 } to { transform: none; opacity: 1 } }
+
+.ov-clock, .ov-widgets { width: 100%; height: 100%; display: grid; place-items: center; box-sizing: border-box; padding: 12px; }
+.ov-widgets { place-items: start center; }
+.unlocked { outline: 2px dashed rgba(var(--accent-rgb), .9); outline-offset: -4px; border-radius: 16px; cursor: move; background: rgba(var(--accent-rgb), .08); }
+.unlocked * { pointer-events: none; }
+
+.ov-standby { position: fixed; inset: 0; background-size: cover; background-position: center; display: grid; place-items: center; cursor: none; }
+.sb-shade { position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(0,0,0,.15), rgba(0,0,0,.6)); }
+.sb-clock { position: relative; transform: scale(1.6); }
+.sb-clock .clk-big .time, .sb-clock .clk-serif .time { color: #fff; }
+.sb-media { position: absolute; bottom: 8vh; display: flex; align-items: center; gap: 14px; padding: 12px 18px 12px 12px; font-size: 15px; max-width: 520px; }
+.sb-media img { width: 54px; height: 54px; border-radius: 10px; object-fit: cover; }
+.sb-media div { display: flex; flex-direction: column; min-width: 0; }
+.sb-media b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-hint { position: absolute; bottom: 3vh; color: rgba(255,255,255,.6); font: 13px var(--font-body); }
+
+/* Live wallpaper and weather widget windows */
+.ov.live { position: fixed; inset: 0; background: var(--bg); }
+.live-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ov-weather { padding: 12px; }
