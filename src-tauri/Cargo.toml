@@ -1,6 +1,6 @@
 [package]
 name = "spinnaker"
-version = "1.0.0"
+version = "1.1.0"
 description = "SPINNAKER: theme studio, dock, dynamic island and desktop widgets for Windows 11"
 authors = ["smyrna-pergamum"]
 license = "MIT"
@@ -12,7 +12,7 @@ rust-version = "1.80"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri = { version = "2", features = ["tray-icon", "image-png", "protocol-asset"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"

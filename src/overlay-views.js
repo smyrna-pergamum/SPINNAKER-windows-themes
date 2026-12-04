@@ -8,6 +8,8 @@ import { setLang, t } from './i18n.js';
 import { weather } from './weather.js';
 import { thumbUrl, photosFor, sourceFor } from './photos.js';
 import { runScene } from './live.js';
+import { videoByKey, videoForWeather, videoSrc } from './videos.js';
+import { WIDGETS, loadWidget, widgetHTML } from './deskwidgets.js';
 import { drawWallpaper } from './wallgen.js';
 
 let win = null;
@@ -24,7 +26,7 @@ export function start(view, root) {
   const cfg = store.get();
   root.className = 'sp-root ov';
   applyTheme(root, cfg.theme);
-  const views = { dock, island, clock, widgets, weather: weatherCard, live, launcher, standby };
+  const views = { dock, island, clock, widgets, weather: weatherCard, live, launcher, standby, dw: deskWidget };
   const v = views[view];
   if (!v) return;
   const redraw = v(root);
@@ -33,14 +35,53 @@ export function start(view, root) {
 
 function dock(root) {
   const icons = new Map();
+  let expanded = false, timer = null, size = null;
+  const opts = () => store.get().modules.dock;
   const draw = (c) => {
-    root.innerHTML = `<div class="ov-dock pos-${c.modules.dock.position}">${dockHTML(c.theme, c.dock.items.map((it) => ({ ...it, icon: icons.get(it.path) })), { position: c.modules.dock.position })}</div>`;
+    const pos = c.modules.dock.position;
+    const hide = c.modules.dock.autohide;
+    root.innerHTML = `<div class="ov-dock pos-${pos} ${hide && !expanded ? 'collapsed' : ''}">
+      ${dockHTML(c.theme, c.dock.items.map((it) => ({ ...it, icon: icons.get(it.path) })), { position: pos })}
+      <span class="dk-handle" aria-hidden="true"></span></div>`;
     root.querySelectorAll('.dk-item').forEach((b) => b.addEventListener('click', () => {
       const it = c.dock.items[+b.dataset.i];
       if (it.path === 'spinnaker:studio') emit('open-studio');
       else api.launch(it.path).catch(() => {});
     }));
+    size = null;
   };
+  // Fits the window to the dock (plus room for the hover zoom) and pins it
+  // to the screen edge. Collapsed, only a slim handle stays on screen.
+  const fit = async () => {
+    const x = await W();
+    if (!x) return;
+    const el = root.querySelector('.dock');
+    if (el && el.offsetWidth) size = [el.offsetWidth, el.offsetHeight];
+    if (!size) return;
+    const { position: pos, autohide } = opts();
+    const open = expanded || !autohide;
+    const room = 26;
+    let w = size[0] + room * 2, h = size[1] + room * 2;
+    if (!open) { if (pos === 'bottom') h = 8; else w = 8; }
+    const wa = await api.workArea();
+    const sf = await x.w.scaleFactor();
+    const W_ = Math.round(w * sf), H_ = Math.round(h * sf);
+    const px = pos === 'right' ? wa.x + wa.w - W_ : pos === 'left' ? wa.x : wa.x + Math.round((wa.w - W_) / 2);
+    const py = pos === 'bottom' ? wa.y + wa.h - H_ : wa.y + Math.round((wa.h - H_) / 2);
+    await x.w.setSize(new x.PhysicalSize(W_, H_)).catch(() => {});
+    await x.w.setPosition(new x.PhysicalPosition(px, py)).catch(() => {});
+  };
+  const setOpen = (o) => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      if (o === expanded) return;
+      expanded = o;
+      root.querySelector('.ov-dock')?.classList.toggle('collapsed', opts().autohide && !o);
+      await fit();
+    }, o ? 60 : 700);
+  };
+  root.addEventListener('mouseenter', () => setOpen(true));
+  root.addEventListener('mouseleave', () => setOpen(false));
   const loadIcons = async (c) => {
     for (const it of c.dock.items) {
       if (it.sep || it.lucide || icons.has(it.path)) continue;
@@ -48,10 +89,12 @@ function dock(root) {
       icons.set(it.path, src);
     }
     draw(c);
+    await fit();
   };
   draw(store.get());
+  requestAnimationFrame(() => fit());
   loadIcons(store.get());
-  return (c) => { draw(c); loadIcons(c); };
+  return (c) => { draw(c); fit(); loadIcons(c); };
 }
 
 function island(root) {
@@ -172,36 +215,99 @@ function weatherCard(root) {
   return (c) => { const k = `${c.weather?.lat},${c.weather?.lon}`; if (k !== key) { key = k; poll(true); } else draw(); };
 }
 
-/** Animated wallpaper behind the desktop icons. */
+/** A desktop widget the user added (Widgets page); ?id= picks which one. */
+function deskWidget(root) {
+  const id = new URLSearchParams(location.search).get('id');
+  const entry = () => (store.get().deskWidgets || []).find((w) => w.id === id);
+  let res = null, key = '';
+  const draw = () => {
+    const c = store.get(), e = entry();
+    if (!e) return;
+    root.innerHTML = `<div class="ov-dw ${c.layoutUnlocked ? 'unlocked' : ''}">${widgetHTML(e.type, res, e.opts)}</div>`;
+  };
+  const load = async () => {
+    const e = entry();
+    if (!e) return;
+    res = await loadWidget(e.type, e.opts, store.get());
+    draw();
+  };
+  setupMovable(root, `dw-${id}`);
+  draw();
+  load();
+  const e0 = entry();
+  if (e0) setInterval(load, Math.max(1, WIDGETS[e0.type]?.every || 30) * 60e3);
+  return () => {
+    const e = entry();
+    const k = JSON.stringify(e?.opts || {});
+    if (k !== key) { key = k; res = null; draw(); load(); } else draw();
+  };
+}
+
+/** Animated wallpaper behind the desktop icons: a looping video when the
+ *  theme has one (or when it follows the weather), otherwise a drawn scene.
+ *  The drawn scene also covers the seconds while a video downloads. */
 function live(root) {
   root.className = 'sp-root ov live';
-  root.innerHTML = '<canvas class="live-cv"></canvas>';
+  root.innerHTML = '<canvas class="live-cv"></canvas><video class="live-video" muted loop playsinline preload="auto"></video>';
   const cv = root.querySelector('canvas');
-  let handle = null, key = '';
+  const vid = root.querySelector('video');
+  let handle = null, sceneKey = '', videoKey = '', wx = null;
   const scale = () => {
     const dpr = devicePixelRatio || 1;
     const px = innerWidth * dpr;
     return px > 2600 ? 2600 / innerWidth : dpr; // keep 4K/8K screens light
   };
+  const runCanvas = (scene, th) => {
+    const k = `${scene}|${th.wall.colors.join()}`;
+    if (k === sceneKey) return;
+    sceneKey = k;
+    handle?.stop();
+    handle = runScene(cv, scene, th.wall.colors, { scale: scale(), fps: 30 });
+    if (wx) handle.setWeather(wx);
+  };
+  const pickVideo = (c, src) => {
+    if (c.weatherWall || src === 'live:weather') return videoForWeather(wx);
+    if (src.startsWith('video:')) return videoByKey(src.slice(6));
+    return null;
+  };
+  const showVideo = async (v) => {
+    if (!v) { videoKey = ''; vid.removeAttribute('src'); vid.load(); root.classList.remove('has-video'); return; }
+    if (v.key === videoKey) return;
+    videoKey = v.key;
+    try {
+      const src = await videoSrc(v);
+      if (videoKey !== v.key) return; // changed while downloading
+      vid.src = src;
+      await vid.play();
+      root.classList.add('has-video');
+      handle?.pause(true);
+    } catch (e) {
+      console.warn('video', e);
+      videoKey = '';
+      root.classList.remove('has-video');
+    }
+  };
   const sync = async (c) => {
     const th = c.theme;
     const src = sourceFor(c, th);
     const scene = src.startsWith('live:') ? src.slice(5) : (th.live || 'weather');
-    const k = `${scene}|${th.wall.colors.join()}`;
-    if (k === key) return;
-    key = k;
-    handle?.stop();
-    handle = runScene(cv, scene, th.wall.colors, { scale: scale(), fps: 30 });
-    if (scene === 'weather') handle.setWeather(await weather(c));
+    if (c.weatherWall || scene === 'weather' || src === 'live:weather') wx = await weather(c);
+    runCanvas(c.weatherWall ? 'weather' : scene, th);
+    if (wx) handle?.setWeather(wx);
+    await showVideo(pickVideo(c, src));
   };
   sync(store.get());
-  // Weather every 10 minutes; pause while a full-screen app or game is in front.
-  setInterval(async () => handle?.setWeather(await weather(store.get())), 10 * 60e3);
+  // Weather every 10 minutes (the clip follows it); pause for full-screen apps.
+  setInterval(async () => { wx = await weather(store.get()); handle?.setWeather(wx); sync(store.get()); }, 10 * 60e3);
   let hidden = false, full = false;
-  const upd = () => handle?.pause(hidden || full);
+  const upd = () => {
+    const stop = hidden || full;
+    handle?.pause(stop || root.classList.contains('has-video'));
+    if (root.classList.contains('has-video')) (stop ? vid.pause() : vid.play().catch(() => {}));
+  };
   document.addEventListener('visibilitychange', () => { hidden = document.hidden; upd(); });
   setInterval(async () => { full = !!(await api.fullscreenActive().catch(() => false)); upd(); }, 2000);
-  return (c) => { sync(c); weather(c).then((wx) => handle?.setWeather(wx)); };
+  return (c) => { sync(c); };
 }
 
 /** Widgets are click-through until "Move widgets" is on; then they drag. */

@@ -2,6 +2,7 @@
 // 2560 px copies shipped with the app, full resolution (up to 8K) in the repo.
 import PHOTOS from './photos.json';
 import { api } from './api.js';
+import { THEME_VIDEOS } from './videos.js';
 
 export const REPO_RAW = 'https://raw.githubusercontent.com/smyrna-pergamum/SPINNAKER-windows-themes/main/wallpapers';
 
@@ -9,10 +10,12 @@ export const photosFor = (id) => PHOTOS[id] || [];
 export const thumbUrl = (id, n) => `/thumbs/${id}-${n + 1}.jpg`;
 export const allPhotos = () => PHOTOS;
 
-/** The wallpaper source picked for a theme: photo:n, art, file:<path> or live:<scene>. */
+/** The wallpaper source picked for a theme: photo:n, art, file:<path>,
+ *  live:<scene> (drawn) or video:<clip> (looping Pexels video). */
 export function sourceFor(cfg, th) {
   const s = cfg?.wallSource?.[th.id];
   if (s) return s;
+  if (THEME_VIDEOS[th.id]) return `video:${THEME_VIDEOS[th.id][0]}`;
   if (th.live) return `live:${th.live}`;
   return photosFor(th.id).length ? 'photo:0' : 'art';
 }

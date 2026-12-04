@@ -190,3 +190,43 @@
 .ln-it.sel .ic { background: rgba(255,255,255,.2); color: inherit; }
 .ln-it.sel small { color: inherit; opacity: .8; }
 .ln-empty { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
+
+/* Desktop widgets (deskwidgets.js) */
+.dw { position: relative; width: 100%; height: 100%; box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; color: var(--text); font-family: var(--font-body); font-size: 13px; }
+.dw-head { display: flex; align-items: center; gap: 8px; color: var(--accent); }
+.dw-head b { color: var(--text); font-size: 14px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dw-head small { color: var(--muted); }
+.dw-empty { flex: 1; display: grid; place-items: center; text-align: center; color: var(--muted); }
+.dw-empty .spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: dwspin .7s linear infinite; }
+@keyframes dwspin { to { transform: rotate(1turn); } }
+.dw-rows, .dw-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; min-height: 0; overflow: hidden; }
+.dw-list { flex: 1; }
+.dw-rows li { display: flex; align-items: baseline; gap: 10px; }
+.dw-rows li > :nth-child(2) { margin-left: auto; }
+.dw-rows .sp-display { font-size: 16px; font-variant-numeric: tabular-nums; }
+.dw-rows em { font-style: normal; font-size: 12px; min-width: 52px; text-align: right; }
+.dw-rows em.up { color: #34d399; } .dw-rows em.down { color: #f87171; }
+.dw-rows.compact { gap: 2px; }
+.dw-list li { display: flex; gap: 10px; line-height: 1.35; }
+.dw-list li span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dw-list li b { flex: none; min-width: 38px; }
+.dw-ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.dw-rows li .dw-ell { margin-left: 0 !important; }
+.dw-foot { margin-top: auto; font-size: 11px; }
+.dw-quote { margin: 0; font-family: var(--font-display); font-size: 15px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.dw-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-variant-numeric: tabular-nums; }
+.dw-cal i { font-style: normal; font-size: 11px; }
+.dw-cal span { padding: 2px 0; border-radius: 7px; font-size: 12px; }
+.dw-cal .today { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.dw-mag { min-width: 34px; padding: 1px 6px; border-radius: 6px; background: rgba(var(--accent-rgb), .18); color: var(--accent); text-align: center; }
+.dw-mag.hi { background: #ef4444; color: #fff; }
+.dw-big { display: flex; align-items: center; gap: 14px; flex: 1; }
+.dw-big .sp-display { font-size: 46px; line-height: 1; }
+.aq { padding: 4px 10px; border-radius: 99px; font-size: 12px; color: #111; }
+.aq1 { background: #50f0e6; } .aq2 { background: #50ccaa; } .aq3 { background: #f0e641; } .aq4 { background: #ff5050; color: #fff; } .aq5 { background: #960032; color: #fff; }
+.dw-nasa { padding: 0; }
+.dw-photo { flex: 1; background-size: cover; background-position: center; }
+.dw-caption { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: rgba(0,0,0,.45); color: #fff; font-size: 12px; position: absolute; left: 0; right: 0; bottom: 0; }
+.dw-caption small { opacity: .75; flex: none; }
+.dw-map { position: relative; flex: 1; border-radius: 10px; background: radial-gradient(circle at 50% 50%, rgba(var(--accent-rgb), .12), transparent 70%), repeating-linear-gradient(0deg, rgba(var(--accent-rgb), .12) 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, rgba(var(--accent-rgb), .12) 0 1px, transparent 1px 22px); border: 1px solid var(--border); }
+.dw-map i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px rgba(var(--accent-rgb), .25), 0 0 14px var(--accent); }

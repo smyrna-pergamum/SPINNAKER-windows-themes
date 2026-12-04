@@ -5,16 +5,16 @@ import { THEMES } from './themes.js';
 const sysLang = (navigator.language || 'en').slice(0, 2);
 
 export const DEFAULTS = {
-  version: 1,
+  version: 2,
   lang: ['de', 'tr'].includes(sysLang) ? sysLang : 'en',
   themeId: 'glass',
   custom: {},
   wallSource: {},
   wallStyle: 'fill',
-  apply: { wallpaper: true, lockscreen: true, mode: true, accent: true, transparency: true, taskbarAccent: false, titlebarAccent: false },
-  windows: { enabled: false, border: true, caption: false, corner: true, backdrop: false },
+  apply: { wallpaper: true, lockscreen: true, mode: true, accent: true, transparency: true, taskbarAccent: true, titlebarAccent: true },
+  windows: { enabled: true, border: true, caption: true, corner: true, backdrop: false },
   modules: {
-    dock: { on: true, position: 'right' },
+    dock: { on: true, position: 'right', autohide: true },
     island: { on: true },
     clock: { on: true, x: null, y: null },
     widgets: { on: false, x: null, y: null },
@@ -27,7 +27,7 @@ export const DEFAULTS = {
       { sep: true },
       { name: 'File Explorer', path: 'C:\\Windows\\explorer.exe' },
       { name: 'Settings', path: 'ms-settings:', lucide: 'settings' },
-      { name: 'Terminal', path: 'wt.exe', lucide: 'square-terminal' },
+      { name: 'PowerShell', path: 'powershell.exe', lucide: 'square-terminal' },
       { sep: true },
       { name: 'Recycle Bin', path: 'shell:RecycleBinFolder', lucide: 'trash-2' },
     ],
@@ -35,6 +35,11 @@ export const DEFAULTS = {
   weather: { city: '', lat: null, lon: null },
   h24: true,
   layoutUnlocked: false,
+  // Desktop modules appear only after the user applies a theme or turns
+  // a module on; starting the app changes nothing on the desktop.
+  overlaysActive: false,
+  weatherWall: false,
+  deskWidgets: [],
   applied: null,
   theme: null,
 };
@@ -49,10 +54,26 @@ function merge(base, over) {
   return out;
 }
 
+/** Brings settings saved by an older version up to date. */
+export function migrate(saved) {
+  if (!saved || (saved.version || 1) >= 2) return saved;
+  const items = (saved.dock?.items || []).map((it) => (/^wt(\.exe)?$/i.test(it.path || '')
+    ? { name: 'PowerShell', path: 'powershell.exe', lucide: 'square-terminal' } : it));
+  return {
+    ...saved,
+    version: 2,
+    apply: { ...saved.apply, taskbarAccent: true, titlebarAccent: true },
+    windows: { ...saved.windows, enabled: true, border: true, caption: true, corner: true },
+    dock: { ...saved.dock, ...(items.length ? { items } : {}) },
+    overlaysActive: !!saved.applied,
+  };
+}
+
 export async function load() {
   const saved = await api.configGet().catch(() => null);
-  state = merge(structuredClone(DEFAULTS), saved || {});
+  state = merge(structuredClone(DEFAULTS), migrate(saved) || {});
   if (!state.theme) state.theme = findTheme(state.themeId);
+  if (saved && (saved.version || 1) < 2) api.configSet(state).catch(() => {});
   listen('config-changed', (v) => { state = merge(structuredClone(DEFAULTS), v); subs.forEach((f) => f(state)); });
   return state;
 }

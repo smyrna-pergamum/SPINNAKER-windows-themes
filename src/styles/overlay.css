@@ -33,3 +33,17 @@ html, body { margin: 0; background: transparent !important; overflow: hidden; he
 .ov.live { position: fixed; inset: 0; background: var(--bg); }
 .live-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ov-weather { padding: 12px; }
+
+/* Dock auto-hide: a slim handle on the edge, the dock slides out on hover. */
+.ov-dock { position: relative; }
+.ov-dock .dk-handle { display: none; }
+.ov-dock.collapsed .dock { visibility: hidden; position: absolute; }
+.ov-dock.collapsed { padding: 0; }
+.ov-dock.collapsed .dk-handle { display: block; position: absolute; border-radius: 99px; background: rgba(var(--accent-rgb), .85); box-shadow: 0 0 10px rgba(var(--accent-rgb), .6); }
+.ov-dock.pos-right.collapsed .dk-handle, .ov-dock.pos-left.collapsed .dk-handle { width: 4px; top: 20%; bottom: 20%; left: 2px; }
+.ov-dock.pos-bottom.collapsed .dk-handle { height: 4px; left: 20%; right: 20%; top: 2px; }
+.ov-dock:not(.collapsed) .dock { animation: dkin .16s ease-out; }
+@keyframes dkin { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+.live-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; }
+.ov.live.has-video .live-video { opacity: 1; }
+.ov-dw { width: 100%; height: 100%; padding: 6px; box-sizing: border-box; }

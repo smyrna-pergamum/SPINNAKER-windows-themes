@@ -142,3 +142,26 @@ Outfit, Righteous, Shrikhand, DM Sans, IBM Plex Mono, Manrope.
 ## Data
 
 Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+
+## Video wallpapers (Pexels)
+
+Looping video wallpapers are downloaded from Pexels on first use (1080p) and are not shipped with the app. Pexels License: free to use, attribution not required. We credit the creators anyway.
+
+| Clip | Creator | Page |
+|------|---------|------|
+| A Rainy Night | Jake Heinemann | https://www.pexels.com/video/1484703/ |
+| Street During Rain at Night | Ricky Esquivel | https://www.pexels.com/video/12570193/ |
+| Snow Falling at Night | gusat silviu | https://www.pexels.com/video/6527468/ |
+| A Snow Falling at Night | gusat silviu | https://www.pexels.com/video/6527469/ |
+| Northern Lights Time Lapse | Pexels | https://www.pexels.com/video/5700949/ |
+| Time Lapse Video of Aurora Borealis | Pexels | https://www.pexels.com/video/852435/ |
+| Aerial Footage of Calm Water on a Sea | Pexels | https://www.pexels.com/video/9209847/ |
+| View on Earth from Space | Crime Lab | https://www.pexels.com/video/10925862/ |
+| Time Lapse of Milky Way in Night Sky | Dmitry Varennikov | https://www.pexels.com/video/13382270/ |
+| Time Lapse Footage of a Starry Night | Dmitry Varennikov | https://www.pexels.com/video/4991088/ |
+| Clouds in Blue Sky | Pexels | https://www.pexels.com/video/11868811/ |
+| Moving Clouds Time Lapse | Pexels | https://www.pexels.com/video/5865887/ |
+| Clouds Formation Beneath the Blue Sky | Pexels | https://www.pexels.com/video/5609205/ |
+| Thunderstorm at Night with Lightning Strikes | Guidance Pillar Production | https://www.pexels.com/video/11025478/ |
+| Lightning Strikes at Night | Jose Gabriel Ortega Castro | https://www.pexels.com/video/9711025/ |
+| A Footage of a Foggy Morning | Pexels | https://www.pexels.com/video/6057656/ |

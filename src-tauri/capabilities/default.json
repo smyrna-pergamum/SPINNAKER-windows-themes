@@ -2,7 +2,18 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "All SPINNAKER windows",
-  "windows": ["main", "dock", "island", "clock", "widgets", "standby", "live", "weather", "launcher"],
+  "windows": [
+    "main",
+    "dock",
+    "island",
+    "clock",
+    "widgets",
+    "standby",
+    "live",
+    "weather",
+    "launcher",
+    "dw-*"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-close",

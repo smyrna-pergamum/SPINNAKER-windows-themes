@@ -11,13 +11,15 @@ import { photosFor, thumbUrl, photoPath, sourceFor } from './photos.js';
 import { runScene, sceneThumb } from './live.js';
 import { syncOverlays, openStandby, openLauncher } from './overlays.js';
 import { geocode, weather } from './weather.js';
+import { widgetsPage } from './page-widgets.js';
+import { VIDEOS, THEME_VIDEOS, videoByKey } from './videos.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 const PAGES = [
   ['themes', 'palette'], ['wallpaper', 'image'], ['desktop', 'monitor'], ['dock', 'panel-right'],
-  ['windows', 'app-window'], ['lock', 'lock-keyhole'], ['editor', 'sliders-horizontal'], ['backup', 'history'], ['settings', 'settings'],
+  ['widgets', 'layout-dashboard'], ['windows', 'app-window'], ['lock', 'lock-keyhole'], ['editor', 'sliders-horizontal'], ['backup', 'history'], ['settings', 'settings'],
 ];
 
 let page = 'themes';
@@ -27,6 +29,7 @@ let busy = false;
 let overlaysHidden = false;
 
 const cfg = () => store.get();
+const overlaysOn = () => !overlaysHidden && !!cfg().overlaysActive;
 
 // ------------------------------------------------------------------ shell
 export async function startStudio(root) {
@@ -58,8 +61,10 @@ export async function startStudio(root) {
   }));
   renderNav();
   renderPage();
-  syncOverlays(cfg());
-  if (cfg().windows.enabled) pushWindowStyle(store.findTheme(cfg().themeId));
+  // Starting the app changes nothing on the desktop: modules and window
+  // colors come back only if the user turned them on before.
+  syncOverlays(cfg(), overlaysOn());
+  if (cfg().applied && cfg().windows.enabled) pushWindowStyle(store.findTheme(cfg().themeId));
 
   listen('open-studio', async () => {
     const { getCurrentWindow } = await import('@tauri-apps/api/window');
@@ -69,7 +74,7 @@ export async function startStudio(root) {
   listen('shuffle-theme', () => { const th = THEMES[Math.floor(Math.random() * THEMES.length)]; selected = th; applyNow(th); });
   listen('tray-action', (a) => {
     if (a === 'standby') openStandby();
-    if (a === 'toggle-overlays') { overlaysHidden = !overlaysHidden; syncOverlays(cfg(), !overlaysHidden); }
+    if (a === 'toggle-overlays') { overlaysHidden = !overlaysHidden; syncOverlays(cfg(), overlaysOn()); }
     if (a === 'launcher') openLauncher();
   });
   listen('apply-theme', (id) => { const th = store.findTheme(id); if (th) { selected = th; applyNow(th); } });
@@ -78,7 +83,12 @@ export async function startStudio(root) {
     const { getCurrentWindow } = await import('@tauri-apps/api/window');
     const w = getCurrentWindow(); await w.show(); await w.unminimize(); await w.setFocus();
   });
-  listen('overlay-moved', ({ name, x, y }) => store.save({ modules: { [name]: { x, y } } }));
+  listen('overlay-moved', ({ name, x, y }) => {
+    if (name.startsWith('dw-')) {
+      const id = name.slice(3);
+      store.save({ deskWidgets: (cfg().deskWidgets || []).map((w) => (w.id === id ? { ...w, x, y } : w)) });
+    } else store.save({ modules: { [name]: { x, y } } });
+  });
 }
 
 function renderNav() {
@@ -86,8 +96,8 @@ function renderNav() {
     ${PAGES.map(([id, ic]) => `<button class="nav ${id === page ? 'on' : ''}" data-page="${id}">${icon(ic, 18)}<span>${esc(t('nav.' + id))}</span></button>`).join('')}
     <div class="grow"></div>
     <div class="current">
-      <img src="${currentThumb(store.findTheme(cfg().themeId))}" alt="">
-      <div><small>${esc(t('common.active'))}</small><b>${esc(store.findTheme(cfg().themeId).name)}</b></div>
+      ${cfg().applied ? `<img src="${currentThumb(store.findTheme(cfg().applied))}" alt="">` : `<span class="noimg">${icon('palette', 18)}</span>`}
+      <div><small>${esc(t(cfg().applied ? 'common.active' : 'common.notApplied'))}</small><b>${esc(cfg().applied ? store.findTheme(cfg().applied).name : '–')}</b></div>
     </div>`;
   $$('.side .nav').forEach((b) => b.addEventListener('click', () => { page = b.dataset.page; renderNav(); renderPage(); }));
 }
@@ -100,10 +110,16 @@ function toast(msg, kind = 'ok') {
   el._t = setTimeout(() => el.classList.remove('show'), 4200);
 }
 
+/** The user asked for something on the desktop: show the modules from now on. */
+function activate() {
+  if (!cfg().overlaysActive) store.save({ overlaysActive: true });
+}
+
 function renderPage() {
   pvScene?.stop(); pvScene = null;
   const el = $('.content');
   el.scrollTop = 0;
+  if (page === 'widgets') { widgetsPage(el, { toast, rerender: renderPage, overlaysOn, activate }); return; }
   ({ themes, wallpaper, desktop, dock, windows, lock, editor, backup, settings })[page](el);
 }
 
@@ -114,6 +130,7 @@ function currentThumb(th) {
   const s = wallSource(th);
   if (s.startsWith('photo:')) return thumbUrl(th.id, +s.split(':')[1]);
   if (s.startsWith('live:')) return sceneThumb(s.slice(5), th.wall.colors, 480, 270);
+  if (s.startsWith('video:')) return videoByKey(s.slice(6))?.thumb || sceneThumb(th.live || 'weather', th.wall.colors, 480, 270);
   return wallpaperThumb(th);
 }
 
@@ -121,6 +138,7 @@ function sourceLabel(src) {
   if (src.startsWith('photo')) return t('wall.photo');
   if (src.startsWith('file')) return t('wall.own');
   if (src === 'live:weather') return t('wall.liveWeather');
+  if (src.startsWith('video:')) return t('wall.video');
   if (src.startsWith('live:')) return t('wall.live');
   return t('wall.art');
 }
@@ -170,6 +188,16 @@ function mountPreview(el, th) {
   fit();
   new ResizeObserver(fit).observe(pv);
   const src = wallSource(th);
+  if (src.startsWith('video:')) {
+    // Stream the clip for the preview; the desktop plays a downloaded copy.
+    const v = videoByKey(src.slice(6));
+    if (v) {
+      const vid = document.createElement('video');
+      Object.assign(vid, { className: 'pv-live', muted: true, loop: true, autoplay: true, playsInline: true, src: v.url });
+      $('.pv-bg', pv).after(vid);
+      vid.play().catch(() => {});
+    }
+  }
   if (src.startsWith('live:')) {
     const cv = document.createElement('canvas');
     cv.className = 'pv-live';
@@ -227,13 +255,13 @@ async function applyNow(th) {
       if (a.lockscreen) { if (wp.path) req.lockscreenPath = wp.path; else req.lockscreen = wp.b64; }
       req.wallpaperStyle = c.wallStyle;
     }
-    if (a.mode) req.dark = th.dark;
+    if (a.mode) { req.dark = th.dark; req.systemDark = th.dark || !!(a.accent && a.taskbarAccent); }
     if (a.accent) { req.accent = th.c.accent; req.accentOnTaskbar = a.taskbarAccent; req.accentOnTitlebars = a.titlebarAccent; }
     if (a.transparency) req.transparency = th.blur > 0 || th.fx === 'glass';
     const report = await api.applySystem(req);
-    store.save({ themeId: th.id, applied: th.id });
+    store.save({ themeId: th.id, applied: th.id, overlaysActive: true });
     await pushWindowStyle(th);
-    await syncOverlays(cfg(), !overlaysHidden);
+    await syncOverlays(cfg(), overlaysOn());
     const bad = Object.entries(report || {}).filter(([, v]) => v !== 'ok');
     if (bad.length) toast(`${t('apply.partial')} ${bad.map(([k, v]) => `${t('part.' + k)}: ${esc(v)}`).join(' · ')}`, 'warn');
     else toast(t('apply.done').replace('{name}', esc(th.name)));
@@ -279,6 +307,8 @@ function themes(el) {
           ${toggle('apply.mode', a.mode, t('part.mode'))}
           ${toggle('apply.accent', a.accent, t('part.accent'))}
           ${toggle('apply.transparency', a.transparency, t('part.transparency'))}
+          ${toggle('apply.taskbarAccent', a.taskbarAccent, t('part.taskbar'), t('part.taskbarHint'))}
+          ${toggle('windows.enabled', cfg().windows.enabled, t('part.windows'), t('part.windowsHint'))}
         </details>
       </aside>
     </section>
@@ -328,11 +358,17 @@ function wallpaper(el) {
       ${ph.map((p, i) => tile(`photo:${i}`, thumbUrl(th.id, i), `${esc(t('wall.photo'))} ${i + 1}`,
         `${esc(t('wall.by'))} <a href="#" data-open="${esc(p.authorUrl || p.page)}">${esc(p.author)}</a> · <a href="#" data-open="${esc(p.page)}">${esc(p.site)}</a>`)).join('')}
       ${th.live && th.live !== 'weather' ? tile(`live:${th.live}`, sceneThumb(th.live, th.wall.colors, 480, 270), `${icon('play', 13)} ${esc(t('wall.liveScene'))}`, esc(t('wall.liveSceneHint'))) : ''}
+      ${[...(THEME_VIDEOS[th.id] || []), ...VIDEOS.map((v) => v.key).filter((k) => !(THEME_VIDEOS[th.id] || []).includes(k))].map((k) => {
+        const v = videoByKey(k);
+        return tile(`video:${k}`, v.thumb || sceneThumb(th.live || 'weather', th.wall.colors, 480, 270), `${icon('video', 13)} ${esc(v.title)}`,
+          `${esc(t('wall.by'))} <a href="#" data-open="${esc(v.page)}">${esc(v.author)}</a> · <a href="#" data-open="${esc(v.page)}">Pexels</a>`);
+      }).join('')}
       ${tile('live:weather', sceneThumb('weather', th.wall.colors, 480, 270, { kind: 'clear', isDay: true, wind: 10 }), `${icon('cloud-sun-rain', 13)} ${esc(t('wall.liveWeather'))}`, esc(cfg().weather?.lat == null ? t('wall.needCity') : t('wall.liveWeatherHint')))}
       ${tile('art', wallpaperThumb(th), esc(t('wall.art')), esc(t('wall.artHint')))}
       ${tile(src.startsWith('file:') ? src : 'file:', src.startsWith('file:') ? '' : '', esc(t('wall.own')), src.startsWith('file:') ? esc(src.slice(5).split('\\').pop()) : esc(t('wall.ownHint')))}
     </section>
     <section class="card form">
+      ${toggle('weatherWall', cfg().weatherWall, t('wall.followWeather'), cfg().weather?.lat == null ? t('wall.needCity') : t('wall.followWeatherHint'))}
       <div class="row"><span class="lbl"><b>${esc(t('wall.fit'))}</b></span>
         <div class="seg">${['fill', 'fit', 'stretch', 'center'].map((s) => `<button data-style="${s}" class="${cfg().wallStyle === s ? 'on' : ''}">${esc(t('fit.' + s))}</button>`).join('')}</div></div>
       <div class="row"><span class="lbl"><b>${esc(t('wall.sharp'))}</b><small>${esc(t('wall.sharpHint'))}</small></span></div>
@@ -353,6 +389,7 @@ function wallpaper(el) {
     renderPage();
   }));
   $$('[data-style]', el).forEach((b) => b.addEventListener('click', () => { store.save({ wallStyle: b.dataset.style }); renderPage(); }));
+  bindToggles(el, (k) => { if (k === 'weatherWall') { if (cfg().weatherWall) activate(); syncOverlays(cfg(), overlaysOn()); } });
   $('[data-apply]', el).addEventListener('click', () => applyNow(th));
   $('[data-export]', el).addEventListener('click', async () => {
     const { screenW, screenH } = await api.workArea();
@@ -377,7 +414,7 @@ async function desktop(el) {
         <div class="card mod ${m[k].on ? 'on' : ''}">
           <div class="mhead"><span class="mi">${icon(ic, 20)}</span><div><b>${esc(t('mod.' + k))}</b><small>${esc(t('mod.' + k + 'Hint'))}</small></div>
           <label class="toggle only"><input type="checkbox" data-key="modules.${k}.on" ${m[k].on ? 'checked' : ''}><i class="sw"></i></label></div>
-          ${k === 'dock' ? `<div class="seg small">${['left', 'bottom', 'right'].map((p) => `<button data-dockpos="${p}" class="${m.dock.position === p ? 'on' : ''}">${esc(t('pos.' + p))}</button>`).join('')}</div>` : ''}
+          ${k === 'dock' ? `<label class="row toggle mini"><span class="lbl"><small>${esc(t('dock.autohide'))}</small></span><input type="checkbox" data-key="modules.dock.autohide" ${m.dock.autohide ? 'checked' : ''}><i class="sw"></i></label><div class="seg small">${['left', 'bottom', 'right'].map((p) => `<button data-dockpos="${p}" class="${m.dock.position === p ? 'on' : ''}">${esc(t('pos.' + p))}</button>`).join('')}</div>` : ''}
         </div>`).join('')}
     </section>
     <section class="card form">
@@ -396,8 +433,8 @@ async function desktop(el) {
       <p class="muted">${esc(t('lock.standbyHint'))}</p>
       <div class="actions"><button class="btn" data-standby>${icon('maximize', 16)}${esc(t('lock.openStandby'))}</button></div>
     </section>`;
-  bindToggles(el, () => syncOverlays(cfg(), !overlaysHidden));
-  $$('[data-dockpos]', el).forEach((b) => b.addEventListener('click', () => { store.save({ modules: { dock: { position: b.dataset.dockpos } } }); syncOverlays(cfg(), !overlaysHidden); renderPage(); }));
+  bindToggles(el, (k, on) => { if (k.startsWith('modules.') && on) activate(); syncOverlays(cfg(), overlaysOn()); });
+  $$('[data-dockpos]', el).forEach((b) => b.addEventListener('click', () => { store.save({ modules: { dock: { position: b.dataset.dockpos } } }); syncOverlays(cfg(), overlaysOn()); renderPage(); }));
   $('[data-icons]', el).addEventListener('change', (e) => api.desktopIconsSet(e.target.checked).catch((er) => toast(esc(er), 'warn')));
   const setTb = (left, hide) => api.taskbarSet(left, hide).then(() => renderPage()).catch((er) => toast(esc(er), 'warn'));
   $$('[data-align]', el).forEach((b) => b.addEventListener('click', () => setTb(b.dataset.align === 'left', tb.autohide)));
@@ -423,7 +460,7 @@ async function dock(el) {
     const slot = $(`[data-ic="${i}"]`, el);
     if (src && slot) slot.innerHTML = `<img src="${src}" alt="">`;
   });
-  const setItems = (next) => { store.save({ dock: { items: next } }); syncOverlays(cfg(), !overlaysHidden); renderPage(); };
+  const setItems = (next) => { store.save({ dock: { items: next } }); syncOverlays(cfg(), overlaysOn()); renderPage(); };
   $$('[data-up]', el).forEach((b) => b.addEventListener('click', () => { const n = [...items]; const i = +b.dataset.up; [n[i - 1], n[i]] = [n[i], n[i - 1]]; setItems(n); }));
   $$('[data-down]', el).forEach((b) => b.addEventListener('click', () => { const n = [...items]; const i = +b.dataset.down; [n[i + 1], n[i]] = [n[i], n[i + 1]]; setItems(n); }));
   $$('[data-del]', el).forEach((b) => b.addEventListener('click', () => setItems(items.filter((_, i) => i !== +b.dataset.del))));
@@ -637,7 +674,7 @@ async function settings(el) {
     </section>
     <section class="card about">
       <img src="/logo.png" alt="">
-      <div><h3>SPINNAKER 1.0.0</h3><p>${esc(t('set.about'))}</p>
+      <div><h3>SPINNAKER 1.1.0</h3><p>${esc(t('set.about'))}</p>
       <p class="muted small">${esc(t('set.credits'))}</p>
       <div class="actions"><button class="btn" data-link="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes">${icon('code-xml', 16)}GitHub</button><button class="btn" data-link="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes/blob/main/CREDITS.md">${icon('camera', 16)}${esc(t('set.photoCredits'))}</button></div></div>
     </section>`;

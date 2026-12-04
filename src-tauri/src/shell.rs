@@ -148,8 +148,12 @@ pub async fn start_menu_apps() -> Vec<Value> {
 /// Opens a file, shortcut, folder or URI (ms-settings:, shell:RecycleBinFolder).
 #[tauri::command]
 pub fn launch(path: String) -> Result<(), String> {
+    // Consoles start in the user's home folder, not in SPINNAKER's.
+    let home = std::env::var("USERPROFILE").unwrap_or_default();
+    let home_w = HSTRING::from(home.as_str());
+    let dir = if home.is_empty() { PCWSTR::null() } else { PCWSTR(home_w.as_ptr()) };
     let r = unsafe {
-        ShellExecuteW(None, &HSTRING::from("open"), &HSTRING::from(path.as_str()), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL)
+        ShellExecuteW(None, &HSTRING::from("open"), &HSTRING::from(path.as_str()), PCWSTR::null(), dir, SW_SHOWNORMAL)
     };
     if r.0 as isize > 32 {
         Ok(())

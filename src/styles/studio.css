@@ -41,7 +41,9 @@ a { color: var(--s-accent2); }
 .nav.on svg { color: var(--s-accent); }
 .grow { flex: 1; }
 .current { display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; background: var(--s-panel); border: 1px solid var(--s-line); }
-.current img { width: 54px; height: 34px; object-fit: cover; border-radius: 6px; }
+.current img, .current .noimg { width: 54px; height: 34px; object-fit: cover; border-radius: 6px; flex: none; }
+.current .noimg { display: grid; place-items: center; background: var(--s-panel2); color: var(--s-muted); }
+.toggle.mini { padding: 4px 0; border: 0; }
 .current small { display: block; color: var(--s-muted); font-size: 11px; }
 .current b { font-size: 13px; }
 
@@ -67,7 +69,10 @@ a { color: var(--s-accent2); }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* Themes page */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: stretch; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 330px); gap: 18px; align-items: start; }
+/* The preview keeps 16:9 from its width; a stretched height would make it
+   wider than its column and slide under the info card. */
+.hero > .pv, .ed-pv > .pv { width: 100%; height: auto; min-width: 0; align-self: start; }
 .pv { position: relative; aspect-ratio: 16 / 9; border-radius: var(--s-r); overflow: hidden; border: 1px solid var(--s-line); background: #000; }
 .pv-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .pv-stage { position: absolute; left: 0; top: 0; width: 1366px; height: 768px; transform-origin: 0 0; }
@@ -212,8 +217,22 @@ select, .saveRow input, .geo input { padding: 8px 10px; border-radius: 9px; bord
 .toast.show { transform: none; opacity: 1; }
 .toast.ok svg { color: var(--s-ok); } .toast.warn svg { color: var(--s-warn); }
 
-@media (max-width: 1250px) { .hero, .edit { grid-template-columns: 1fr; } .two { grid-template-columns: 1fr; } }
+@media (max-width: 1250px) { .edit { grid-template-columns: 1fr; } .two { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .hero { grid-template-columns: 1fr; } }
 .badge.live { left: 8px; right: auto; background: #ff4d6d; color: #fff; }
-.pv-live { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pv-live { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
 .keys { display: inline-flex; gap: 4px; }
 .keys kbd { font: 600 11px/1 inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--s-line); background: #0f1420; color: var(--s-text, #e6e9f2); }
+
+/* Widgets page */
+.dw-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; background: none; }
+.dw-card { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.dw-pv { border-radius: 12px; padding: 8px; background: linear-gradient(135deg, var(--bg), rgba(var(--accent-rgb), .35)); }
+.dw-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dw-meta div { display: flex; flex-direction: column; min-width: 0; }
+.dw-meta small { font-size: 12px; }
+.dw-li .li-txt { display: flex; flex-direction: column; gap: 8px; }
+.dw-opt { display: flex; flex-direction: column; gap: 4px; color: var(--s-muted); }
+.dw-opt select { max-width: 200px; padding: 5px 8px; border-radius: 8px; background: var(--s-panel2); border: 1px solid var(--s-line); }
+.dw-opt .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dw-mine h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }

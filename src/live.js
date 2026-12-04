@@ -256,6 +256,50 @@ export const SCENES = {
       }
     };
   },
+  // Low Earth orbit: the planet's limb with its blue atmosphere, city lights
+  // on the night side, slow cloud bands, a passing station and stars.
+  orbit(g, w, h, c) {
+    const stars = makeStars(w, h * 1.4, 420);
+    const R = w * 1.25, cx = w * 0.5, cy = h + R * 0.78;
+    const lights = Array.from({ length: 260 }, () => ({ a: rnd(-0.55, 0.15), d: rnd(0.0, 0.08), s: rnd(0.6, 1.8) }));
+    const bands = Array.from({ length: 9 }, () => ({ a: rnd(-0.6, 0.6), d: rnd(0.01, 0.1), l: rnd(0.05, 0.16), v: rnd(0.002, 0.006) }));
+    return (t) => {
+      g.fillStyle = c[0]; g.fillRect(0, 0, w, h);
+      drawStars(g, stars, t * 0.3, 0.9);
+      const rot = t * 0.004;
+      // planet body
+      const body = g.createRadialGradient(cx - R * 0.3, cy - R * 0.9, R * 0.1, cx, cy, R);
+      body.addColorStop(0, '#2b6cb0'); body.addColorStop(0.55, '#0d2a5a'); body.addColorStop(1, '#030914');
+      g.fillStyle = body; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill();
+      g.save(); g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.clip();
+      // cloud bands drift with the rotation
+      g.globalAlpha = 0.18;
+      for (const b of bands) {
+        const a = -Math.PI / 2 + b.a + ((rot * b.v * 160) % 1.2) - 0.6;
+        g.strokeStyle = '#ffffff'; g.lineWidth = R * 0.02;
+        g.beginPath(); g.arc(cx, cy, R * (1 - b.d), a, a + b.l); g.stroke();
+      }
+      g.globalAlpha = 1;
+      // night side city lights
+      for (const p of lights) {
+        const a = -Math.PI / 2 + p.a - (rot % 0.3);
+        const x = cx + Math.cos(a) * R * (1 - p.d), y = cy + Math.sin(a) * R * (1 - p.d);
+        g.fillStyle = `rgba(255,205,120,${0.35 + 0.35 * Math.sin(t * p.s + p.a * 9) ** 2})`;
+        g.fillRect(x, y, 1.6, 1.6);
+      }
+      g.restore();
+      // atmosphere glow on the limb
+      const glow = g.createRadialGradient(cx, cy, R * 0.985, cx, cy, R * 1.04);
+      glow.addColorStop(0, 'rgba(120,190,255,.0)'); glow.addColorStop(0.3, rgba(c[2], 0.85)); glow.addColorStop(1, 'rgba(60,120,255,0)');
+      g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, R * 1.04, 0, TAU); g.fill();
+      // a station crossing the sky every 40 s
+      const k = (t % 40) / 40;
+      const sx = -60 + k * (w + 120), sy = h * 0.22 + Math.sin(k * Math.PI) * -h * 0.06;
+      g.fillStyle = '#e8eefc'; g.fillRect(sx - 3, sy - 1.5, 6, 3);
+      g.fillStyle = rgba(c[3], 0.9); g.fillRect(sx - 14, sy - 4, 8, 8); g.fillRect(sx + 6, sy - 4, 8, 8);
+      g.fillStyle = `rgba(255,80,60,${0.5 + 0.5 * Math.sin(t * 6)})`; g.fillRect(sx + 2, sy - 3, 2, 2);
+    };
+  },
 };
 
 export const SCENE_IDS = Object.keys(SCENES);

@@ -48,6 +48,8 @@ export const api = {
   mediaState: (withThumb) => inv('media_state', { withThumb }),
   mediaControl: (action) => inv('media_control', { action }),
   downloadPhoto: (url, width) => inv('download_photo', { url, width }),
+  downloadVideo: (url, id) => inv('download_video', { url, id }),
+  httpGet: (url) => (isTauri ? inv('http_get', { url }) : fetch(url).then((r) => r.text())),
   bundledWallpaper: (name) => inv('bundled_wallpaper', { name }),
   pinToDesktop: (label) => inv('pin_to_desktop', { label }),
   refreshWallpaper: () => inv('refresh_wallpaper'),

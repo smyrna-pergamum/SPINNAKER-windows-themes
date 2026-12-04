@@ -2,6 +2,7 @@
 // clock, widgets, weather, live wallpaper, standby). Runs in the studio window.
 import { isTauri, api } from './api.js';
 import { sourceFor } from './photos.js';
+import { WIDGETS } from './deskwidgets.js';
 
 const SPEC = {
   dock: { top: true },
@@ -64,6 +65,7 @@ export async function syncOverlays(cfg, visible = true) {
     if (!want) { if (win) await win.destroy().catch(() => {}); continue; }
     const g = geometry(name, cfg, wa, dpr);
     if (win) {
+      if (name === 'dock') continue; // the dock sizes and places itself
       await win.setSize(new LogicalSize(g.w, g.h)).catch(() => {});
       await win.setPosition(new LogicalPosition(g.x, g.y)).catch(() => {});
       continue;
@@ -78,13 +80,44 @@ export async function syncOverlays(cfg, visible = true) {
     });
     win.once('tauri://error', (e) => console.warn('overlay', name, e));
   }
+  await syncDeskWidgets(cfg, visible);
   await syncLive(cfg, visible);
+}
+
+/** One small window per desktop widget the user added (label dw-<id>). */
+async function syncDeskWidgets(cfg, visible) {
+  const { WebviewWindow, getAllWebviewWindows } = await mods();
+  const list = visible ? (cfg.deskWidgets || []).filter((w) => WIDGETS[w.type]) : [];
+  const want = new Set(list.map((w) => `dw-${w.id}`));
+  for (const win of await getAllWebviewWindows()) {
+    if (win.label.startsWith('dw-') && !want.has(win.label)) await win.destroy().catch(() => {});
+  }
+  const wa = await api.workArea();
+  const dpr = window.devicePixelRatio || 1;
+  let row = 0;
+  for (const w of list) {
+    const label = `dw-${w.id}`;
+    if (await WebviewWindow.getByLabel(label)) continue;
+    const [ww, wh] = WIDGETS[w.type].size;
+    const x = w.x ?? (wa.x + wa.w) / dpr - ww - 120 - Math.floor(row / 3) * (ww + 16);
+    const y = w.y ?? wa.y / dpr + 90 + (row % 3) * 300;
+    row++;
+    const win = new WebviewWindow(label, {
+      url: `index.html?w=dw&id=${encodeURIComponent(w.id)}`,
+      x, y, width: ww, height: wh,
+      transparent: true, decorations: false, shadow: false, resizable: false,
+      skipTaskbar: true, focus: false, visible: true, alwaysOnBottom: true,
+      title: `SPINNAKER widget`,
+    });
+    win.once('tauri://error', (e) => console.warn('widget', label, e));
+  }
 }
 
 /** True when the applied theme's wallpaper is an animated scene. */
 export function liveWanted(cfg) {
   const th = cfg.theme;
-  return !!th && cfg.applied === th.id && cfg.modules.live?.on !== false && sourceFor(cfg, th).startsWith('live:');
+  if (!th || cfg.applied !== th.id || cfg.modules.live?.on === false) return false;
+  return !!cfg.weatherWall || /^(live|video):/.test(sourceFor(cfg, th));
 }
 
 // The live wallpaper is a plain window that the backend moves behind the

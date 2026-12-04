@@ -5,6 +5,7 @@ mod audio;
 mod config;
 mod desktop;
 mod media;
+mod net;
 mod shell;
 mod system;
 mod winstyle;
@@ -20,6 +21,47 @@ fn show_main(app: &tauri::AppHandle) {
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
+    }
+}
+
+/// Tray click: open the studio, or tuck it away when it is already in front.
+fn toggle_main(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let shown = w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false);
+        if shown && w.is_focused().unwrap_or(false) {
+            let _ = w.minimize();
+        } else {
+            show_main(app);
+        }
+    }
+}
+
+/// The studio has no system frame. Give it the minimize box and system menu
+/// so its taskbar button minimizes and restores like any other window, and
+/// shrink it to fit small or scaled screens.
+fn prepare_main(w: &tauri::WebviewWindow) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::*;
+    if let Ok(h) = w.hwnd() {
+        let hwnd = HWND(h.0);
+        unsafe {
+            let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+            let add = (WS_MINIMIZEBOX.0 | WS_MAXIMIZEBOX.0 | WS_SYSMENU.0) as isize;
+            SetWindowLongPtrW(hwnd, GWL_STYLE, style | add);
+        }
+    }
+    if let (Ok(Some(mon)), Ok(size)) = (w.current_monitor(), w.outer_size()) {
+        let area = mon.work_area();
+        let (mw, mh) = (area.size.width as f64 * 0.94, area.size.height as f64 * 0.94);
+        if size.width as f64 > mw || size.height as f64 > mh {
+            let _ = w.set_min_size(Some(tauri::LogicalSize::new(760.0, 520.0)));
+            let nw = (size.width as f64).min(mw);
+            let nh = (size.height as f64).min(mh);
+            let _ = w.set_size(tauri::PhysicalSize::new(nw as u32, nh as u32));
+            let x = area.position.x as f64 + (area.size.width as f64 - nw) / 2.0;
+            let y = area.position.y as f64 + (area.size.height as f64 - nh) / 2.0;
+            let _ = w.set_position(tauri::PhysicalPosition::new(x as i32, y as i32));
+        }
     }
 }
 
@@ -66,6 +108,7 @@ fn main() {
             system::sys_stats,
             system::app_data_dir,
             system::download_photo,
+            system::download_video,
             system::bundled_wallpaper,
             system::fullscreen_active,
             audio::volume_get,
@@ -78,6 +121,7 @@ fn main() {
             shell::launch,
             media::media_state,
             media::media_control,
+            net::http_get,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
@@ -119,13 +163,14 @@ fn main() {
                 })
                 .on_tray_icon_event(|tray, ev| {
                     if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = ev {
-                        show_main(tray.app_handle());
+                        toggle_main(tray.app_handle());
                     }
                 })
                 .build(app)?;
 
-            if std::env::args().any(|a| a == "--minimized") {
-                if let Some(w) = app.get_webview_window("main") {
+            if let Some(w) = app.get_webview_window("main") {
+                prepare_main(&w);
+                if std::env::args().any(|a| a == "--minimized") {
                     let _ = w.hide();
                 }
             }

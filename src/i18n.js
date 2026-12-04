@@ -1,3 +1,4 @@
+import EXTRA from './i18n-extra.js';
 // UI strings: English, German, Turkish.
 const S = {
   en: {
@@ -274,6 +275,8 @@ const S = {
     'standby.close': 'Kapatmak için tıklayın ya da Esc\'ye basın',
   },
 };
+
+for (const l of Object.keys(EXTRA)) Object.assign(S[l], EXTRA[l]);
 
 let cur = 'en';
 export const lang = () => cur;

@@ -335,6 +335,10 @@ pub struct ApplyRequest {
     wallpaper_style: Option<String>,
     lockscreen: Option<String>,
     dark: Option<bool>,
+    /// Start and taskbar mode. Windows draws the accent on the taskbar only
+    /// in dark system mode, so a light theme with a colored taskbar sets
+    /// apps light and the system dark.
+    system_dark: Option<bool>,
     accent: Option<String>,
     accent_on_taskbar: Option<bool>,
     accent_on_titlebars: Option<bool>,
@@ -365,8 +369,8 @@ pub async fn apply_system(app: AppHandle, req: ApplyRequest) -> Result<Value, St
         put("lockscreen", write_image(&app, "lockscreen", b64).and_then(|p| set_lockscreen(&p)));
     }
     if let Some(dark) = req.dark {
-        let v = (!dark) as u32;
-        put("mode", set_dword(PERSONALIZE, "AppsUseLightTheme", v).and_then(|_| set_dword(PERSONALIZE, "SystemUsesLightTheme", v)));
+        let sys = req.system_dark.unwrap_or(dark);
+        put("mode", set_dword(PERSONALIZE, "AppsUseLightTheme", (!dark) as u32).and_then(|_| set_dword(PERSONALIZE, "SystemUsesLightTheme", (!sys) as u32)));
     }
     if let Some(t) = req.transparency {
         put("transparency", set_dword(PERSONALIZE, "EnableTransparency", t as u32));
@@ -376,6 +380,7 @@ pub async fn apply_system(app: AppHandle, req: ApplyRequest) -> Result<Value, St
     }
     broadcast("ImmersiveColorSet");
     broadcast("WindowsThemeElement");
+    broadcast("TraySettings");
     Ok(Value::Object(report))
 }
 
@@ -541,6 +546,42 @@ pub async fn download_photo(app: AppHandle, url: String, width: Option<u32>) -> 
     })
     .join()
     .map_err(|_| "download thread failed".to_string())??;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+/// Downloads a video wallpaper (Pexels 1080p) once into the data folder and
+/// returns its path. Only the Pexels video CDN is allowed.
+#[tauri::command]
+pub async fn download_video(app: AppHandle, url: String, id: u64) -> Result<String, String> {
+    if !url.starts_with("https://videos.pexels.com/video-files/") || url.contains("..") {
+        return Err("Unsupported video host".into());
+    }
+    let dir = data_dir(&app).join("videos");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join(format!("{id}.mp4"));
+    if path.exists() {
+        return Ok(path.to_string_lossy().into_owned());
+    }
+    let part = dir.join(format!("{id}.part"));
+    let (p2, part2) = (path.clone(), part.clone());
+    tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
+        let resp = ureq::get(&url)
+            .set("User-Agent", "SPINNAKER-theme-app")
+            .timeout(std::time::Duration::from_secs(300))
+            .call()
+            .map_err(|e| e.to_string())?;
+        let mut file = std::fs::File::create(&part2).map_err(|e| e.to_string())?;
+        use std::io::Read;
+        let n = std::io::copy(&mut resp.into_reader().take(250_000_000), &mut file).map_err(|e| e.to_string())?;
+        drop(file);
+        if n < 100_000 {
+            let _ = std::fs::remove_file(&part2);
+            return Err("Download was empty".into());
+        }
+        std::fs::rename(&part2, &p2).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
     Ok(path.to_string_lossy().into_owned())
 }
 
