@@ -42,7 +42,7 @@ function dockSize(cfg) {
 }
 
 function clockSize(theme) {
-  return { stack: [360, 360], big: [620, 260], serif: [560, 240], mono: [400, 230], pixel: [380, 200], card: [440, 200], ring: [310, 310], paper: [380, 220] }[theme.clock] || [420, 300];
+  return { stack: [360, 360], big: [620, 260], serif: [560, 240], mono: [400, 230], pixel: [380, 200], card: [440, 200], ring: [310, 310], paper: [380, 220], cat: [400, 360] }[theme.clock] || [420, 300];
 }
 
 /** Logical geometry {x,y,w,h} of a module on the primary work area. */

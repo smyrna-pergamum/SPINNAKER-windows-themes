@@ -74,6 +74,18 @@ export function clockHTML(theme, d = new Date(), opts = {}) {
       return `<div class="clk clk-paper sp-panel"><i class="tape"></i>
         <div class="time sp-display">${p.hh}:${p.mm}</div>
         <div class="date">${esc(p.dayLong)}, ${p.date} ${esc(p.monLong)}</div></div>`;
+    case 'cat':
+      // The clock sits in a cat's head: two ears, a round face, whiskers.
+      return `<div class="clk clk-cat">
+        <svg class="cat-head" viewBox="0 0 320 270" aria-hidden="true">
+          <path class="face" d="M46 132 L58 18 Q60 10 68 14 L134 64 Q160 58 186 64 L252 14 Q260 10 262 18 L274 132 Q286 252 160 258 Q34 252 46 132 Z"/>
+          <path class="ear" d="M70 36 L118 70 Q90 78 74 98 Z M250 36 L202 70 Q230 78 246 98 Z"/>
+          <path class="whisk" d="M10 168 L86 178 M14 196 L86 192 M310 168 L234 178 M306 196 L234 192"/>
+        </svg>
+        <div class="in"><div class="time sp-display">${p.hh}:${p.mm}</div>
+        <div class="date">${esc(p.day)} ${p.date} ${esc(p.mon)}</div>
+        <i class="nose"></i></div>
+      </div>`;
     default: // big
       return `<div class="clk clk-big">
         <div class="time sp-display">${p.hh}<span class="sp-accent">:</span>${p.mm}</div>

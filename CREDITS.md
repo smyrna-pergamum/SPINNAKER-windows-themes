@@ -119,6 +119,14 @@ Full-resolution originals are in [`wallpapers/`](wallpapers/); file names are `<
 | Lo-fi Sunset | `lofi-2.jpg` | [Wade Meng](https://unsplash.com/@wademm3) | [Unsplash](https://unsplash.com/photos/LgCj9qcrfhI) |
 | Monochrome Paper | `paper-1.jpg` | [Plufow Le Studio](https://unsplash.com/@plufow) | [Unsplash](https://unsplash.com/photos/light-grey-cardboard-paper-texture-yQAs-jLjwUg) |
 | Monochrome Paper | `paper-2.jpg` | [Plufow Le Studio](https://unsplash.com/@plufow) | [Unsplash](https://unsplash.com/photos/a-close-up-of-a-piece-of-white-paper-NxbuURLQqp8) |
+| Street Cats | `cats-1.jpg` | [Gizem Gökçe](https://www.pexels.com/@gizem-gokce-1072613075) | [Pexels](https://www.pexels.com/photo/38189496/) |
+| Street Cats | `cats-2.jpg` | [Diyadin Fahri](https://www.pexels.com/@diyadinfahri) | [Pexels](https://www.pexels.com/photo/40597146/) |
+| Street Cats | `cats-3.jpg` | [Diyadin Fahri](https://www.pexels.com/@diyadinfahri) | [Pexels](https://www.pexels.com/photo/40597134/) |
+| Street Cats | `cats-4.jpg` | [Vladimir Srajber](https://www.pexels.com/@vladimirsrajber) | [Pexels](https://www.pexels.com/photo/33656737/) |
+| Street Cats | `cats-5.jpg` | [Francesco Ungaro](https://www.pexels.com/@francesco-ungaro) | [Pexels](https://www.pexels.com/photo/7211127/) |
+| Street Cats | `cats-6.jpg` | [Mographe](https://www.pexels.com/@mographe) | [Pexels](https://www.pexels.com/photo/15652927/) |
+
+The Street Cats photos come from [Pexels](https://www.pexels.com) under the [Pexels License](https://www.pexels.com/license/).
 
 If you are the photographer of one of these pictures and want it credited differently or removed,
 please open an issue.

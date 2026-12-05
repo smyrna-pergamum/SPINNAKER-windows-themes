@@ -11,6 +11,8 @@ English · Deutsch · Türkçe</p>
 
 > A *spinnaker* is the big, colorful sail a ship raises when the wind is behind it. SPINNAKER raises a new set of colors on your desktop.
 
+**Website:** [smyrna-pergamum.github.io/SPINNAKER-windows-themes](https://smyrna-pergamum.github.io/SPINNAKER-windows-themes/)
+
 ## Download
 
 Get the installer from the [latest release](https://github.com/smyrna-pergamum/SPINNAKER-windows-themes/releases/latest):

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPINNAKER, theme studio for Windows</title>
+  <meta name="description" content="SPINNAKER restyles your Windows desktop in one click: 68 themes, moving wallpapers, desktop widgets and a taskbar that takes the theme’s shape. Free and open source.">
+  <meta property="og:title" content="SPINNAKER, theme studio for Windows">
+  <meta property="og:description" content="68 themes for wallpaper, taskbar, windows and widgets. Free, MIT licensed.">
+  <meta property="og:image" content="media/studio.jpg">
+  <link rel="icon" href="media/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Sora:wght@500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- The desktop behind the glass: the wallpaper as an image, replaced by
+       the WebGL glass when the browser can draw it. -->
+  <div class="backdrop" aria-hidden="true"><canvas id="glass"></canvas></div>
+
+  <header class="nav">
+    <div class="container">
+      <div class="nav-in">
+        <a class="mark" href="#top"><img src="media/icon.png" alt="" width="28" height="28">SPINNAKER</a>
+        <nav aria-label="Sections">
+          <a href="#themes">Themes</a>
+          <a href="#wallpapers">Wallpapers</a>
+          <a href="#widgets">Widgets</a>
+          <a href="#cats">Cats</a>
+          <a href="#taskbar">Taskbar</a>
+        </nav>
+        <a class="btn btn-small" href="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes/releases/latest">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero container">
+      <div class="hero-copy">
+        <h1>Windows, under a new sail.</h1>
+        <p class="lede">68 themes that restyle wallpaper, taskbar, windows and widgets in one click.</p>
+        <div class="actions">
+          <a class="btn" href="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes/releases/latest">Download for Windows</a>
+          <a class="btn btn-ghost" href="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes">Source on GitHub</a>
+        </div>
+      </div>
+      <p class="hint">Move the pointer: the page is a pane of glass over a desktop.</p>
+    </section>
+
+    <section class="studio container" aria-labelledby="studio-h">
+      <figure class="pane shot">
+        <img src="media/studio.jpg" width="1336" height="869" alt="The SPINNAKER studio with the Street Cats theme applied: a kitten photo and the cat-head clock in the preview">
+      </figure>
+      <div class="pane studio-copy">
+        <h2 id="studio-h">One click changes the whole desktop</h2>
+        <ul class="changes">
+          <li>Wallpaper and lock screen</li>
+          <li>Light or dark mode, accent colour</li>
+          <li>Taskbar colour and shape</li>
+          <li>Window borders, title bars, corners</li>
+          <li>Dock, clock and dynamic island</li>
+        </ul>
+        <p class="note">Your own settings are saved first. Restore puts them back.</p>
+      </div>
+    </section>
+
+    <section id="themes" class="themes container" aria-labelledby="themes-h">
+      <div class="pane themes-copy">
+        <h2 id="themes-h">68 themes, 12 of them alive</h2>
+        <p class="names">Glass Morphism, Cyberpunk, Bauhaus, Neobrutalism, Claymorphism, Y2K Aesthetic, Synthwave, Swiss Design, Wabi-Sabi, Holographic HUD, Aero Glass, Vaporwave, Solarpunk, Art Deco, Memphis, Material You, Terminal, Steampunk, Sakura, Gothic, Blueprint, De Stijl, Sumi-e Ink, Lo-fi Sunset, Rainy Window, Snowfall, Neon Drive, Aurora Live, Hyperspace, Code Rain, Lava Lamp, Space Mission, Street Cats and more.</p>
+      </div>
+      <figure class="pane clip tall">
+        <img src="media/gradient.jpg" width="2000" height="1333" alt="A soft gradient wallpaper in green, yellow, red and deep blue" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="wallpapers" class="walls container" aria-labelledby="walls-h">
+      <figure class="pane clip wide">
+        <video src="media/shapes.mp4" poster="media/shapes.jpg" muted loop playsinline preload="metadata" data-autoplay aria-label="Soft 3D shapes falling through pink glitter"></video>
+      </figure>
+      <div class="walls-copy">
+        <h2 id="walls-h">Wallpapers that move behind your icons</h2>
+        <p>31 looping clips: rain, snow, storm, sea, desert, the four seasons, tropical islands and space. Or let the wallpaper follow the weather outside.</p>
+      </div>
+    </section>
+
+    <section id="widgets" class="widgets container" aria-labelledby="widgets-h">
+      <div class="pane widgets-copy">
+        <h2 id="widgets-h">26 widgets, no accounts, no keys</h2>
+        <ul class="widget-list">
+          <li>Weather</li><li>Markets</li><li>Translator</li><li>Headlines</li><li>AI news</li><li>Rocket launches</li>
+          <li>Northern lights</li><li>World clock</li><li>Sun and moon</li><li>Space station</li><li>Earthquakes</li><li>Calendar</li>
+        </ul>
+        <p class="note">Each one is a small card on the desktop, drawn in the active theme.</p>
+      </div>
+      <figure class="pane clip square">
+        <video src="media/controls.mp4" poster="media/controls.jpg" muted loop playsinline preload="metadata" data-autoplay aria-label="Glass toggles and panels floating over a light surface"></video>
+      </figure>
+    </section>
+
+    <section id="cats" class="cats container" aria-labelledby="cats-h">
+      <div class="pane cats-copy">
+        <div class="cat-clock" aria-hidden="true">
+          <svg viewBox="0 0 320 270">
+            <path class="face" d="M46 132 L58 18 Q60 10 68 14 L134 64 Q160 58 186 64 L252 14 Q260 10 262 18 L274 132 Q286 252 160 258 Q34 252 46 132 Z"/>
+            <path class="ear" d="M70 36 L118 70 Q90 78 74 98 Z M250 36 L202 70 Q230 78 246 98 Z"/>
+            <path class="whisk" d="M10 168 L86 178 M14 196 L86 192 M310 168 L234 178 M306 196 L234 192"/>
+          </svg>
+          <span class="cat-time" data-cat-time>12:30</span>
+          <i class="cat-nose"></i>
+        </div>
+        <h2 id="cats-h">Street Cats keeps time in a cat’s head</h2>
+        <p>Six photographs of street cats, five in black and white, one ginger kitten, and a desktop clock shaped like a cat.</p>
+      </div>
+      <div class="cat-grid">
+        <img src="media/cats/cat-1.jpg" width="1400" height="933" alt="Two kittens, one white and ginger, one tabby, looking at the camera" loading="lazy">
+        <img src="media/cats/cat-2.jpg" width="1400" height="1058" alt="Two tabby cats on a pot, seen through a blurred gap in a fence" loading="lazy">
+        <img src="media/cats/cat-4.jpg" width="1400" height="933" alt="A black kitten in the grass, a white and black kitten behind it" loading="lazy">
+        <img src="media/cats/cat-5.jpg" width="1400" height="933" alt="A tabby kitten resting on a sofa next to a white cat" loading="lazy">
+        <img src="media/cats/cat-6.jpg" width="1400" height="931" alt="Two white cats touching heads" loading="lazy">
+        <img src="media/cats/cat-3.jpg" width="1400" height="829" alt="A mother cat and her kitten in front of a rough wall" loading="lazy">
+      </div>
+    </section>
+
+    <section id="taskbar" class="taskbar container" aria-labelledby="taskbar-h">
+      <h2 id="taskbar-h">The taskbar takes the theme’s shape</h2>
+      <figure class="pane tb-shot">
+        <img src="media/taskbar-mac.png" width="1460" height="48" alt="The Windows taskbar cut into two rounded pills: apps in the middle, the tray on the right">
+        <figcaption>macOS style: the apps in one pill, the tray in another.</figcaption>
+      </figure>
+      <ul class="shapes" aria-label="Taskbar shapes">
+        <li>Like the theme</li><li>macOS style</li><li>Split</li><li>Floating</li><li>Rounded</li><li>Square</li>
+      </ul>
+    </section>
+
+    <section class="lock container" aria-labelledby="lock-h">
+      <figure class="pane clip lock-shot">
+        <img src="media/lockscreen.jpg" width="1376" height="400" alt="A lock screen with a large clock over a soft blue and violet picture">
+      </figure>
+      <div class="pane lock-copy">
+        <h2 id="lock-h">The lock screen comes along</h2>
+        <p>The theme’s picture goes to the lock screen too, through Windows’ own lock screen API.</p>
+      </div>
+    </section>
+
+    <section class="get container" aria-labelledby="get-h">
+      <div class="pane get-in">
+        <h2 id="get-h">Free for Windows 11</h2>
+        <p>MIT licensed. Installs for your user without admin rights. In English, German and Turkish.</p>
+        <div class="actions">
+          <a class="btn" href="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes/releases/latest">Get the installer</a>
+          <a class="btn btn-ghost" href="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes#readme">Read the guide</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="container foot-in">
+      <a class="mark" href="#top"><img src="media/icon.png" alt="" width="24" height="24">SPINNAKER</a>
+      <ul class="foot-links">
+        <li><a href="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes/releases">Releases</a></li>
+        <li><a href="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes">Source</a></li>
+        <li><a href="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes/blob/main/CREDITS.md">Credits</a></li>
+      </ul>
+      <p class="credit">Background videos from Pexels (clips 11904103, 18069232 and 14777479). Cat photos from Pexels by Gizem Gökçe, Diyadin Fahri, Vladimir Srajber, Francesco Ungaro and Mographe. MIT License, 2026 smyrna-pergamum.</p>
+    </div>
+  </footer>
+
+  <script src="glass.js" defer></script>
+</body>
+</html>

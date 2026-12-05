@@ -216,6 +216,10 @@ export const THEMES = [
   T('paper', 'Monochrome Paper', ['light', 'minimal', 'mono'], false,
     ['#e9e9e6', '#f7f7f5', '#161616', '#666666', '#161616', '#9a9a9a', 'rgba(22,22,22,.18)'], ['plexmono', 'inter'], [4, 0, 1, 1], 'paper', 'mono',
     { gen: 'grain', colors: ['#e9e9e6', '#d8d8d4', '#161616'] }),
+  // Street cats: black-and-white photos and one ginger kitten; the clock is a cat's head.
+  T('cats', 'Street Cats', ['dark', 'calm', 'nature'], true,
+    ['#1c1b1a', '#2b2927', '#f2eee9', '#b8b0a7', '#e39a5c', '#cfc7bd', 'rgba(242,238,233,.14)'], ['nunito', 'nunito'], [18, 16, .82], 'glass', 'cat',
+    { gen: 'grain', colors: ['#1c1b1a', '#3b3734', '#e39a5c'] }),
   // ---- Live (animated) themes: the wallpaper moves behind the desktop icons.
   L('rain', T('live-rain', 'Rainy Window', ['live', 'dark', 'calm', 'nature'], true,
     ['#1b2431', '#2b3647', '#eef3fa', '#9fb0c4', '#8fb8ff', '#c8d8ff', 'rgba(255,255,255,.18)'], ['cormorant', 'outfit'], [18, 22, .5], 'glass', 'serif',
