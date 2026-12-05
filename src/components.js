@@ -35,7 +35,6 @@ export function clockHTML(theme, d = new Date(), opts = {}) {
     case 'stack':
       return `<div class="clk clk-stack">
         <div class="sp-panel a"><div class="row"><b class="sp-display">${p.hh}</b><span class="mm">${p.mm}</span></div><small>${esc(g)}</small></div>
-        <div class="sp-panel knot"><i></i></div>
         <div class="sp-panel b"><span class="day sp-display">${esc(p.day)}</span><div class="row"><b class="sp-display">${p.date}</b><em class="sp-fill">${esc(p.mon)}.</em></div></div>
       </div>`;
     case 'serif':
@@ -122,7 +121,7 @@ export function islandHTML(theme, st = {}, expanded = false) {
         ${st.volume ? `<div class="isl-vol"><button class="sp-btn ib" data-act="mute" title="${esc(t('island.mute'))}">${icon(st.volume.muted || st.volume.level < 0.01 ? 'volume-x' : st.volume.level < 0.5 ? 'volume-1' : 'volume-2', 16)}</button><input type="range" min="0" max="100" value="${Math.round(st.volume.level * 100)}" data-vol aria-label="${esc(t('island.volume'))}"><span class="sp-muted">${Math.round(st.volume.level * 100)}</span></div>` : ''}
       </div>
       <div class="isl-side">
-        <div class="isl-weather sp-panel">${w ? `<b class="sp-display">${Math.round(w.temp)}°</b><span class="sp-muted">${esc(w.city || '')}</span><span>${esc(t('wx.' + w.kind))}</span>` : `<span class="sp-muted">${icon('cloud-sun', 18)} ${esc(t('island.noWeather'))}</span>`}</div>
+        <div class="isl-weather sp-panel">${w ? `<b class="sp-display">${Math.round(w.temp)}°</b><span class="sp-muted">${esc(w.city || '')}</span><span>${esc(t('wx.' + w.kind))}</span>` : `<button class="sp-btn isl-city" data-act="city">${icon('map-pin', 16)} ${esc(t('island.noWeather'))}</button>`}</div>
         <div class="isl-quick">
           <button class="sp-btn sp-panel q" data-act="dark" title="${esc(t('island.dark'))}">${icon('moon', 18)}</button>
           <button class="sp-btn sp-panel q" data-act="icons" title="${esc(t('island.icons'))}">${icon('layout-grid', 18)}</button>

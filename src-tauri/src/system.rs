@@ -180,15 +180,39 @@ fn current_wallpaper() -> Option<String> {
     (!s.is_empty()).then_some(s)
 }
 
-fn set_lockscreen(path: &Path) -> Result<(), String> {
+fn set_lockscreen_once(path: &Path) -> windows::core::Result<()> {
     use windows::Storage::StorageFile;
     use windows::System::UserProfile::LockScreen;
-    let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str()))
-        .and_then(|op| op.join())
-        .map_err(|e| format!("lock screen: {e}"))?;
-    LockScreen::SetImageFileAsync(&file)
-        .and_then(|op| op.join())
-        .map_err(|e| format!("lock screen: {e}"))
+    let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str()))?.join()?;
+    LockScreen::SetImageFileAsync(&file)?.join()
+}
+
+/// Sets the lock screen picture. Runs on its own COM thread and tries a few
+/// times: the lock screen service sometimes refuses while it still reads the
+/// previous picture. Returns "retry" when Windows keeps refusing.
+fn set_lockscreen(path: &Path) -> Result<(), String> {
+    // WinRT wants a plain Windows path: backslashes, no \\?\ prefix.
+    let plain = path.to_string_lossy().replace('/', "\\");
+    let plain = PathBuf::from(plain.strip_prefix(r"\\?\").unwrap_or(&plain));
+    if !plain.is_file() {
+        return Err(format!("lock screen: file not found ({})", plain.display()));
+    }
+    std::thread::spawn(move || {
+        unsafe {
+            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
+        }
+        let mut last = None;
+        for i in 0..4 {
+            match set_lockscreen_once(&plain) {
+                Ok(()) => return Ok(()),
+                Err(e) => last = Some(e),
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500 * (i + 1)));
+        }
+        Err(last.map(|e| format!("retry:{:#010x}", e.code().0)).unwrap_or_else(|| "retry".into()))
+    })
+    .join()
+    .unwrap_or_else(|_| Err("retry".into()))
 }
 
 fn write_image(app: &AppHandle, name: &str, b64: &str) -> Result<PathBuf, String> {
@@ -202,15 +226,21 @@ fn write_image(app: &AppHandle, name: &str, b64: &str) -> Result<PathBuf, String
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())
         .unwrap_or(0);
-    if let Ok(rd) = std::fs::read_dir(&dir) {
-        for e in rd.flatten() {
-            if e.file_name().to_string_lossy().starts_with(name) {
-                let _ = std::fs::remove_file(e.path());
-            }
-        }
-    }
     let path = dir.join(format!("{name}-{stamp}.jpg"));
     std::fs::write(&path, data).map_err(|e| e.to_string())?;
+    // Keep the newest two: Windows may still be reading the previous one.
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        let mut old: Vec<_> = rd
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with(&format!("{name}-")))
+            .map(|e| e.path())
+            .collect();
+        old.sort();
+        let n = old.len();
+        for p in old.into_iter().take(n.saturating_sub(2)) {
+            let _ = std::fs::remove_file(p);
+        }
+    }
     Ok(path)
 }
 
@@ -318,6 +348,7 @@ pub fn backup_restore(app: AppHandle) -> Result<(), String> {
             let _ = set_wallpaper_path(&p, name);
         }
     }
+    crate::taskbar::reset();
     broadcast("ImmersiveColorSet");
     broadcast("WindowsThemeElement");
     broadcast("TraySettings");

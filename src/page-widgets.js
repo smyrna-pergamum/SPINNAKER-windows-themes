@@ -13,6 +13,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const previews = new Map(); // type|opts -> result, so re-renders do not refetch
 
 const newId = () => Math.random().toString(36).slice(2, 9);
+const tv = (v) => { const k = 'dwv.' + v; const s = t(k); return s === k ? v : s; };
 const optKey = (type, opts) => `${type}|${JSON.stringify({ ...defaultOpts(type), ...opts })}`;
 
 function optionsHTML(w) {
@@ -23,10 +24,10 @@ function optionsHTML(w) {
     const multi = Array.isArray(o[name]);
     if (multi) {
       return `<div class="dw-opt"><small>${esc(t('dwo.' + name))}</small><div class="chips">${values.map((v) =>
-        `<button class="chip ${o[name].includes(v) ? 'on' : ''}" data-w="${w.id}" data-opt="${name}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>`;
+        `<button class="chip ${o[name].includes(v) ? 'on' : ''}" data-w="${w.id}" data-opt="${name}" data-v="${esc(v)}">${esc(tv(v))}</button>`).join('')}</div></div>`;
     }
     return `<label class="dw-opt"><small>${esc(t('dwo.' + name))}</small><select data-w="${w.id}" data-opt="${name}">${values.map((v) =>
-      `<option ${o[name] === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`;
+      `<option value="${esc(v)}" ${o[name] === v ? 'selected' : ''}>${esc(tv(v))}</option>`).join('')}</select></label>`;
   }).join('');
 }
 
@@ -39,6 +40,7 @@ export function widgetsPage(el, ctx) {
     <header class="phead"><div><h2>${esc(t('nav.widgets'))}</h2><p>${esc(t('dw.intro'))}</p></div></header>
     <section class="card form">
       <label class="row toggle"><span class="lbl"><b>${esc(t('desk.unlock'))}</b><small>${esc(t('desk.unlockHint'))}</small></span><input type="checkbox" data-unlock ${cfg.layoutUnlocked ? 'checked' : ''}><i class="sw"></i></label>
+      ${[['clock', 'clock'], ['widgets', 'layout-dashboard'], ['weather', 'cloud-sun']].map(([k, ic]) => `<label class="row toggle"><span class="lbl"><b>${icon(ic, 16)} ${esc(t('mod.' + k))}</b><small>${esc(t('mod.' + k + 'Hint'))}</small></span><input type="checkbox" data-mod="${k}" ${cfg.modules[k]?.on ? 'checked' : ''}><i class="sw"></i></label>`).join('')}
     </section>
     ${list.length ? `<section class="card list dw-mine">
       <h3>${icon('monitor', 18)}${esc(t('dw.onDesktop'))}</h3>
@@ -58,9 +60,16 @@ export function widgetsPage(el, ctx) {
     <p class="muted small">${esc(t('dw.sources'))}</p>`;
 
   applyTheme($('.dw-gallery', el), theme);
+  const mountPv = (type) => WIDGETS[type].mount?.($(`[data-pv="${type}"] .dw`, el), defaultOpts(type));
+  WIDGET_IDS.forEach((type) => { if (previews.has(optKey(type, {}))) mountPv(type); });
   const save = (next) => { store.save({ deskWidgets: next }); syncOverlays(store.get(), ctx.overlaysOn()); };
 
   $('[data-unlock]', el).addEventListener('change', (e) => store.save({ layoutUnlocked: e.target.checked }));
+  $$('[data-mod]', el).forEach((c) => c.addEventListener('change', () => {
+    if (c.checked) ctx.activate();
+    store.save({ modules: { [c.dataset.mod]: { on: c.checked } } });
+    syncOverlays(store.get(), ctx.overlaysOn());
+  }));
   $$('[data-add]', el).forEach((b) => b.addEventListener('click', () => {
     const type = b.dataset.add;
     ctx.activate();
@@ -92,6 +101,6 @@ export function widgetsPage(el, ctx) {
     const res = await loadWidget(type, {}, store.get());
     previews.set(k, res);
     const slot = $(`[data-pv="${type}"]`, el);
-    if (slot && slot.isConnected) slot.innerHTML = widgetHTML(type, res);
+    if (slot && slot.isConnected) { slot.innerHTML = widgetHTML(type, res); mountPv(type); }
   });
 }

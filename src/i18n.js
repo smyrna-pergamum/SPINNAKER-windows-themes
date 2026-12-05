@@ -1,4 +1,5 @@
 import EXTRA from './i18n-extra.js';
+import WIDGET_STRINGS from './i18n-widgets.js';
 // UI strings: English, German, Turkish.
 const S = {
   en: {
@@ -276,7 +277,7 @@ const S = {
   },
 };
 
-for (const l of Object.keys(EXTRA)) Object.assign(S[l], EXTRA[l]);
+for (const l of Object.keys(EXTRA)) Object.assign(S[l], EXTRA[l], WIDGET_STRINGS[l]);
 
 let cur = 'en';
 export const lang = () => cur;

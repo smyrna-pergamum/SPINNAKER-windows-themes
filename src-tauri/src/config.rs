@@ -21,7 +21,8 @@ fn config_path(app: &AppHandle) -> PathBuf {
 pub fn config_get(app: AppHandle) -> Value {
     std::fs::read_to_string(config_path(&app))
         .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
+        // A file saved by hand (Notepad, PowerShell) may start with a BOM.
+        .and_then(|s| serde_json::from_str(s.trim_start_matches('\u{feff}')).ok())
         .unwrap_or(Value::Null)
 }
 

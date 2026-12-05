@@ -3,6 +3,18 @@
 import { isTauri, api } from './api.js';
 import { sourceFor } from './photos.js';
 import { WIDGETS } from './deskwidgets.js';
+import { findTheme } from './store.js';
+
+/** Taskbar cut-out for the applied theme, or null for the Windows taskbar. */
+export function taskbarSpec(cfg) {
+  const mode = cfg.taskbarShape || 'theme';
+  if (!cfg.overlaysActive || !cfg.applied || mode === 'off') return null;
+  const r = findTheme(cfg.applied)?.radius ?? 12;
+  const shape = mode === 'theme' ? (r >= 16 ? 'pill' : r >= 6 ? 'floating' : 'square') : mode;
+  // mac: apps in a centered pill, tray on its own; split: widgets, apps and tray.
+  if (shape === 'mac' || shape === 'split') return { margin: 5, radius: Math.min(18, Math.max(10, r)), mode: shape };
+  return { margin: 6, radius: shape === 'pill' ? 999 : shape === 'square' ? 0 : Math.min(16, Math.max(8, r)), mode: 'bar' };
+}
 
 const SPEC = {
   dock: { top: true },
@@ -56,6 +68,7 @@ export function geometry(name, cfg, wa, dpr) {
 
 export async function syncOverlays(cfg, visible = true) {
   if (!isTauri) return;
+  api.taskbarShape(taskbarSpec(cfg)).catch(() => {});
   const { WebviewWindow, LogicalPosition, LogicalSize } = await mods();
   const wa = await api.workArea();
   const dpr = window.devicePixelRatio || 1;
@@ -66,7 +79,7 @@ export async function syncOverlays(cfg, visible = true) {
     const g = geometry(name, cfg, wa, dpr);
     if (win) {
       if (name === 'dock') continue; // the dock sizes and places itself
-      await win.setSize(new LogicalSize(g.w, g.h)).catch(() => {});
+      if (name !== 'clock') await win.setSize(new LogicalSize(g.w, g.h)).catch(() => {}); // the clock fits itself
       await win.setPosition(new LogicalPosition(g.x, g.y)).catch(() => {});
       continue;
     }

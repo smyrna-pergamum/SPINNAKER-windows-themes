@@ -12,7 +12,7 @@ import { runScene, sceneThumb } from './live.js';
 import { syncOverlays, openStandby, openLauncher } from './overlays.js';
 import { geocode, weather } from './weather.js';
 import { widgetsPage } from './page-widgets.js';
-import { VIDEOS, THEME_VIDEOS, videoByKey } from './videos.js';
+import { THEME_VIDEOS, VIDEO_GROUPS, videoByKey, videoForSeason } from './videos.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -66,7 +66,8 @@ export async function startStudio(root) {
   syncOverlays(cfg(), overlaysOn());
   if (cfg().applied && cfg().windows.enabled) pushWindowStyle(store.findTheme(cfg().themeId));
 
-  listen('open-studio', async () => {
+  listen('open-studio', async (p) => {
+    if (typeof p === 'string' && p) { page = p; renderNav(); renderPage(); }
     const { getCurrentWindow } = await import('@tauri-apps/api/window');
     const w = getCurrentWindow(); await w.show(); await w.unminimize(); await w.setFocus();
   });
@@ -263,7 +264,7 @@ async function applyNow(th) {
     await pushWindowStyle(th);
     await syncOverlays(cfg(), overlaysOn());
     const bad = Object.entries(report || {}).filter(([, v]) => v !== 'ok');
-    if (bad.length) toast(`${t('apply.partial')} ${bad.map(([k, v]) => `${t('part.' + k)}: ${esc(v)}`).join(' · ')}`, 'warn');
+    if (bad.length) toast(`${t('apply.partial')} ${bad.map(([k, v]) => `${t('part.' + k)}: ${esc(String(v).startsWith('retry') ? t('lock.retry') : v)}`).join(' · ')}`, 'warn');
     else toast(t('apply.done').replace('{name}', esc(th.name)));
     renderNav();
   } catch (e) {
@@ -342,27 +343,61 @@ function themes(el) {
   $$('.tcard', el).forEach((b) => b.addEventListener('dblclick', () => applyNow(store.findTheme(b.dataset.id))));
 }
 
+/** Puts only the wallpaper on the desktop (the theme is already applied):
+ *  animated sources start the live window, pictures go to Windows. */
+async function applyWallpaperOnly(th) {
+  if (busy) return;
+  busy = true;
+  try {
+    const src = wallSource(th);
+    if (/^(live|video):/.test(src)) {
+      store.save({ modules: { live: { on: true } }, overlaysActive: true });
+      await syncOverlays(cfg(), overlaysOn());
+    } else {
+      const wp = await wallpaperRequest(th, await api.workArea());
+      const req = wp.path ? { wallpaperPath: wp.path } : { wallpaper: wp.b64 };
+      const r = await api.applySystem({ ...req, wallpaperStyle: cfg().wallStyle });
+      await syncOverlays(cfg(), overlaysOn());
+      if (r?.wallpaper && r.wallpaper !== 'ok') { toast(esc(r.wallpaper), 'warn'); return; }
+    }
+    toast(t('wall.set'));
+  } catch (e) {
+    toast(`${t('apply.failed')} ${esc(e?.message || e)}`, 'warn');
+  } finally { busy = false; }
+}
+
 function wallpaper(el) {
   const th = selected;
+  const isApplied = cfg().applied === th.id;
   const src = wallSource(th);
   const ph = photosFor(th.id);
-  const tile = (key, img, title, sub, extra = '') => `
+  const tile = (key, img, title, sub, extra = '', media = '') => `
     <button class="wtile ${src === key ? 'sel' : ''}" data-src="${esc(key)}">
-      <span class="wimg" style="background-image:url('${img}')"></span>
+      ${media || `<span class="wimg" style="background-image:url('${img}')"></span>`}
       <span class="wmeta"><b>${title}</b><small>${sub}</small>${extra}</span>
       ${src === key ? `<span class="badge">${icon('check', 12)}</span>` : ''}
     </button>`;
+  const vtile = (k) => {
+    const v = videoByKey(k);
+    if (!v) return '';
+    // No still from Pexels: the tile shows a frame of the clip itself.
+    const media = v.thumb ? '' : `<video class="wimg wvid" muted loop playsinline preload="metadata" src="${esc(v.url)}#t=2"></video>`;
+    return tile(`video:${k}`, v.thumb || '', `${icon('video', 13)} ${esc(v.title)}`,
+      `${esc(t('wall.by'))} <a href="#" data-open="${esc(v.page)}">${esc(v.author)}</a> · <a href="#" data-open="${esc(v.page)}">Pexels</a>`, '', media);
+  };
   el.innerHTML = `
     <header class="phead"><div><small class="eyebrow">${esc(th.name)}</small><h2>${esc(t('nav.wallpaper'))}</h2><p>${esc(t('wall.intro'))}</p></div></header>
     <section class="wgrid">
       ${ph.map((p, i) => tile(`photo:${i}`, thumbUrl(th.id, i), `${esc(t('wall.photo'))} ${i + 1}`,
         `${esc(t('wall.by'))} <a href="#" data-open="${esc(p.authorUrl || p.page)}">${esc(p.author)}</a> · <a href="#" data-open="${esc(p.page)}">${esc(p.site)}</a>`)).join('')}
       ${th.live && th.live !== 'weather' ? tile(`live:${th.live}`, sceneThumb(th.live, th.wall.colors, 480, 270), `${icon('play', 13)} ${esc(t('wall.liveScene'))}`, esc(t('wall.liveSceneHint'))) : ''}
-      ${[...(THEME_VIDEOS[th.id] || []), ...VIDEOS.map((v) => v.key).filter((k) => !(THEME_VIDEOS[th.id] || []).includes(k))].map((k) => {
-        const v = videoByKey(k);
-        return tile(`video:${k}`, v.thumb || sceneThumb(th.live || 'weather', th.wall.colors, 480, 270), `${icon('video', 13)} ${esc(v.title)}`,
-          `${esc(t('wall.by'))} <a href="#" data-open="${esc(v.page)}">${esc(v.author)}</a> · <a href="#" data-open="${esc(v.page)}">Pexels</a>`);
-      }).join('')}
+      ${[...(THEME_VIDEOS[th.id] || [])].map((k) => vtile(k)).join('')}
+      ${tile('video:season', videoForSeason().thumb || sceneThumb('weather', th.wall.colors, 480, 270), `${icon('calendar-range', 13)} ${esc(t('wall.season'))}`, esc(t('wall.seasonHint')))}
+    </section>
+    ${VIDEO_GROUPS.map(([g, keys]) => `<h3 class="wgroup">${icon('video', 16)}${esc(t('wg.' + g))}</h3>
+    <section class="wgrid">${keys.filter((k) => !(THEME_VIDEOS[th.id] || []).includes(k)).map((k) => vtile(k)).join('')}</section>`).join('')}
+    <h3 class="wgroup">${icon('image', 16)}${esc(t('wg.more'))}</h3>
+    <section class="wgrid">
       ${tile('live:weather', sceneThumb('weather', th.wall.colors, 480, 270, { kind: 'clear', isDay: true, wind: 10 }), `${icon('cloud-sun-rain', 13)} ${esc(t('wall.liveWeather'))}`, esc(cfg().weather?.lat == null ? t('wall.needCity') : t('wall.liveWeatherHint')))}
       ${tile('art', wallpaperThumb(th), esc(t('wall.art')), esc(t('wall.artHint')))}
       ${tile(src.startsWith('file:') ? src : 'file:', src.startsWith('file:') ? '' : '', esc(t('wall.own')), src.startsWith('file:') ? esc(src.slice(5).split('\\').pop()) : esc(t('wall.ownHint')))}
@@ -372,10 +407,16 @@ function wallpaper(el) {
       <div class="row"><span class="lbl"><b>${esc(t('wall.fit'))}</b></span>
         <div class="seg">${['fill', 'fit', 'stretch', 'center'].map((s) => `<button data-style="${s}" class="${cfg().wallStyle === s ? 'on' : ''}">${esc(t('fit.' + s))}</button>`).join('')}</div></div>
       <div class="row"><span class="lbl"><b>${esc(t('wall.sharp'))}</b><small>${esc(t('wall.sharpHint'))}</small></span></div>
-      <div class="actions"><button class="btn primary" data-apply>${icon('sparkles', 16)}${esc(t('apply.button'))}</button>
+      <div class="actions"><button class="btn primary" data-apply>${icon(isApplied ? 'image' : 'sparkles', 16)}${esc(t(isApplied ? 'wall.setNow' : 'wall.applyWith'))}</button>
       <button class="btn" data-export>${icon('download', 16)}${esc(t('wall.export'))}</button></div>
     </section>`;
   $$('[data-open]', el).forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); api.launch(a.dataset.open); }));
+  // Clip tiles play while the pointer is on them.
+  $$('.wvid', el).forEach((v) => {
+    const tl = v.closest('.wtile');
+    tl.addEventListener('mouseenter', () => v.play().catch(() => {}));
+    tl.addEventListener('mouseleave', () => v.pause());
+  });
   $$('.wtile', el).forEach((b) => b.addEventListener('click', async () => {
     let key = b.dataset.src;
     if (key.startsWith('file:') && (key === 'file:' || b.classList.contains('sel'))) {
@@ -385,12 +426,16 @@ function wallpaper(el) {
       if (!f) return;
       key = `file:${f}`;
     }
-    store.save({ wallSource: { [th.id]: key } });
+    // Picking a wallpaper by hand stops following the weather.
+    const stopWeather = cfg().weatherWall;
+    store.save({ wallSource: { [th.id]: key }, ...(stopWeather ? { weatherWall: false } : {}) });
+    if (stopWeather) toast(t('wall.weatherOff'));
     renderPage();
+    if (cfg().applied === th.id) applyWallpaperOnly(th);
   }));
   $$('[data-style]', el).forEach((b) => b.addEventListener('click', () => { store.save({ wallStyle: b.dataset.style }); renderPage(); }));
   bindToggles(el, (k) => { if (k === 'weatherWall') { if (cfg().weatherWall) activate(); syncOverlays(cfg(), overlaysOn()); } });
-  $('[data-apply]', el).addEventListener('click', () => applyNow(th));
+  $('[data-apply]', el).addEventListener('click', () => (cfg().applied === th.id ? applyWallpaperOnly(th) : applyNow(th)));
   $('[data-export]', el).addEventListener('click', async () => {
     const { screenW, screenH } = await api.workArea();
     const scale = Math.max(1, 7680 / screenW);
@@ -414,6 +459,7 @@ async function desktop(el) {
         <div class="card mod ${m[k].on ? 'on' : ''}">
           <div class="mhead"><span class="mi">${icon(ic, 20)}</span><div><b>${esc(t('mod.' + k))}</b><small>${esc(t('mod.' + k + 'Hint'))}</small></div>
           <label class="toggle only"><input type="checkbox" data-key="modules.${k}.on" ${m[k].on ? 'checked' : ''}><i class="sw"></i></label></div>
+          ${k === 'island' ? `<label class="row mini"><span class="lbl"><small>${esc(t('island.opacity'))} · ${Math.round((m.island.opacity ?? 0.94) * 100)}%</small></span><input type="range" min="40" max="100" value="${Math.round((m.island.opacity ?? 0.94) * 100)}" data-islop></label>` : ''}
           ${k === 'dock' ? `<label class="row toggle mini"><span class="lbl"><small>${esc(t('dock.autohide'))}</small></span><input type="checkbox" data-key="modules.dock.autohide" ${m.dock.autohide ? 'checked' : ''}><i class="sw"></i></label><div class="seg small">${['left', 'bottom', 'right'].map((p) => `<button data-dockpos="${p}" class="${m.dock.position === p ? 'on' : ''}">${esc(t('pos.' + p))}</button>`).join('')}</div>` : ''}
         </div>`).join('')}
     </section>
@@ -427,6 +473,8 @@ async function desktop(el) {
       <div class="row"><span class="lbl"><b>${esc(t('desk.align'))}</b></span>
         <div class="seg"><button data-align="left" class="${tb.alignLeft ? 'on' : ''}">${esc(t('pos.left'))}</button><button data-align="center" class="${tb.alignLeft ? '' : 'on'}">${esc(t('pos.center'))}</button></div></div>
       <label class="row toggle"><span class="lbl"><b>${esc(t('desk.autohide'))}</b><small>${esc(t('desk.autohideHint'))}</small></span><input type="checkbox" data-autohide ${tb.autohide ? 'checked' : ''}><i class="sw"></i></label>
+      <div class="row"><span class="lbl"><b>${esc(t('tb.shape'))}</b><small>${esc(t('tb.shapeHint'))}</small></span>
+        <div class="seg small">${['theme', 'mac', 'split', 'floating', 'pill', 'square', 'off'].map((s) => `<button data-tbshape="${s}" class="${(cfg().taskbarShape || 'theme') === s ? 'on' : ''}">${esc(t('tbs.' + s))}</button>`).join('')}</div></div>
     </section>
     <section class="card form">
       <h3>${icon('alarm-clock', 18)}${esc(t('lock.standby'))}</h3>
@@ -435,6 +483,8 @@ async function desktop(el) {
     </section>`;
   bindToggles(el, (k, on) => { if (k.startsWith('modules.') && on) activate(); syncOverlays(cfg(), overlaysOn()); });
   $$('[data-dockpos]', el).forEach((b) => b.addEventListener('click', () => { store.save({ modules: { dock: { position: b.dataset.dockpos } } }); syncOverlays(cfg(), overlaysOn()); renderPage(); }));
+  $('[data-islop]', el)?.addEventListener('change', (e) => { store.save({ modules: { island: { opacity: +e.target.value / 100 } } }); renderPage(); });
+  $$('[data-tbshape]', el).forEach((b) => b.addEventListener('click', () => { store.save({ taskbarShape: b.dataset.tbshape }); syncOverlays(cfg(), overlaysOn()); renderPage(); }));
   $('[data-icons]', el).addEventListener('change', (e) => api.desktopIconsSet(e.target.checked).catch((er) => toast(esc(er), 'warn')));
   const setTb = (left, hide) => api.taskbarSet(left, hide).then(() => renderPage()).catch((er) => toast(esc(er), 'warn'));
   $$('[data-align]', el).forEach((b) => b.addEventListener('click', () => setTb(b.dataset.align === 'left', tb.autohide)));
@@ -548,7 +598,7 @@ function lock(el) {
     try {
       const wp = await wallpaperRequest(th, await api.workArea());
       const r = await api.applySystem(wp.path ? { lockscreenPath: wp.path } : { lockscreen: wp.b64 });
-      r.lockscreen === 'ok' ? toast(t('lock.done')) : toast(esc(r.lockscreen), 'warn');
+      r.lockscreen === 'ok' ? toast(t('lock.done')) : toast(esc(String(r.lockscreen).startsWith('retry') ? t('lock.retry') : r.lockscreen), 'warn');
     } catch (e) { toast(esc(e), 'warn'); }
   });
 }
@@ -674,7 +724,7 @@ async function settings(el) {
     </section>
     <section class="card about">
       <img src="/logo.png" alt="">
-      <div><h3>SPINNAKER 1.1.0</h3><p>${esc(t('set.about'))}</p>
+      <div><h3>SPINNAKER 1.2.0</h3><p>${esc(t('set.about'))}</p>
       <p class="muted small">${esc(t('set.credits'))}</p>
       <div class="actions"><button class="btn" data-link="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes">${icon('code-xml', 16)}GitHub</button><button class="btn" data-link="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes/blob/main/CREDITS.md">${icon('camera', 16)}${esc(t('set.photoCredits'))}</button></div></div>
     </section>`;

@@ -15,6 +15,8 @@ html, body { margin: 0; background: transparent !important; overflow: hidden; he
 @keyframes grow { from { transform: scale(.92); opacity: .6 } to { transform: none; opacity: 1 } }
 
 .ov-clock, .ov-widgets { width: 100%; height: 100%; display: grid; place-items: center; box-sizing: border-box; padding: 12px; }
+/* Room for the panel shadow, so it fades out instead of being cut at the window edge. */
+.ov-clock { width: max-content; height: max-content; padding: 30px 40px 60px; }
 .ov-widgets { place-items: start center; }
 .unlocked { outline: 2px dashed rgba(var(--accent-rgb), .9); outline-offset: -4px; border-radius: 16px; cursor: move; background: rgba(var(--accent-rgb), .08); }
 .unlocked * { pointer-events: none; }
@@ -47,3 +49,9 @@ html, body { margin: 0; background: transparent !important; overflow: hidden; he
 .live-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; }
 .ov.live.has-video .live-video { opacity: 1; }
 .ov-dw { width: 100%; height: 100%; padding: 6px; box-sizing: border-box; }
+
+/* The island keeps a readable background over any wallpaper; the opacity
+   is set in Desktop > Dynamic island. */
+.ov-island .island { background: rgba(var(--surface-rgb), var(--isl-a, .94)); }
+.ov-island .island .sp-panel { background: rgba(var(--surface-rgb), calc(var(--isl-a, .94) * .6)); }
+.isl-city { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

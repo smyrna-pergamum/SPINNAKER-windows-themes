@@ -9,7 +9,7 @@ import { weather } from './weather.js';
 import { thumbUrl, photosFor, sourceFor } from './photos.js';
 import { runScene } from './live.js';
 import { videoByKey, videoForWeather, videoSrc } from './videos.js';
-import { WIDGETS, loadWidget, widgetHTML } from './deskwidgets.js';
+import { WIDGETS, defaultOpts, loadWidget, widgetHTML } from './deskwidgets.js';
 import { drawWallpaper } from './wallgen.js';
 
 let win = null;
@@ -46,7 +46,7 @@ function dock(root) {
     root.querySelectorAll('.dk-item').forEach((b) => b.addEventListener('click', () => {
       const it = c.dock.items[+b.dataset.i];
       if (it.path === 'spinnaker:studio') emit('open-studio');
-      else api.launch(it.path).catch(() => {});
+      else api.dockActivate(it.path).catch(() => {});
     }));
     size = null;
   };
@@ -107,6 +107,7 @@ function island(root) {
   const timerLeft = () => (timerEnd ? Math.max(0, (timerEnd - Date.now()) / 1000) : null);
   const draw = () => {
     if (dragging) return; // keep the slider under the mouse
+    root.style.setProperty('--isl-a', String(store.get().modules.island?.opacity ?? 0.94));
     root.innerHTML = `<div class="ov-island ${open ? 'open' : ''}">${islandHTML(store.get().theme, { ...st, timerLeft: timerLeft(), now: new Date() }, open)}</div>`;
     root.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); act(b.dataset.act); }));
     const vol = root.querySelector('[data-vol]');
@@ -119,6 +120,7 @@ function island(root) {
   const act = async (a) => {
     if (['prev', 'next', 'toggle'].includes(a)) { await api.mediaControl(a).catch(() => {}); setTimeout(poll, 300); }
     if (a === 'studio') emit('open-studio');
+    if (a === 'city') emit('open-studio', 'settings');
     if (a === 'standby') emit('open-standby');
     if (a === 'shuffle') emit('shuffle-theme');
     if (a === 'icons') { const v = await api.desktopIconsGet(); api.desktopIconsSet(!v); }
@@ -126,7 +128,12 @@ function island(root) {
     if (a === 'mute' && st.volume) { const m = !st.volume.muted; st.volume = { ...st.volume, muted: m }; await api.volumeSet(null, m).catch(() => {}); draw(); }
     if (a === 'timer') { timerEnd = timerEnd ? null : Date.now() + 25 * 60e3; draw(); }
   };
+  // Resizing the window under the pointer fires enter/leave events of its
+  // own, so changes wait a moment and the last wish wins. Closing waits for
+  // the pointer to really be gone; this stops the open/close flicker.
+  let want = false, hoverTimer;
   const setOpen = async (o) => {
+    want = o;
     if (o === open || resizing) return;
     resizing = true;
     open = o;
@@ -136,15 +143,24 @@ function island(root) {
       const sf = await x.w.scaleFactor();
       const cx = pos.x + size.width / 2;
       const [w, h] = open ? [600, 330] : [340, 56];
-      await x.w.setSize(new x.PhysicalSize(Math.round(w * sf), Math.round(h * sf)));
-      await x.w.setPosition(new x.PhysicalPosition(Math.round(cx - (w * sf) / 2), pos.y));
+      const px = Math.round(cx - (w * sf) / 2);
+      // Growing: move first, then size; shrinking: the other way round.
+      if (open) await x.w.setPosition(new x.PhysicalPosition(px, pos.y)).catch(() => {});
+      await x.w.setSize(new x.PhysicalSize(Math.round(w * sf), Math.round(h * sf))).catch(() => {});
+      if (!open) await x.w.setPosition(new x.PhysicalPosition(px, pos.y)).catch(() => {});
     }
     draw();
-    resizing = false;
     if (open) poll(true);
+    setTimeout(() => { resizing = false; if (want !== open) setOpen(want); }, 250);
   };
-  root.addEventListener('mouseenter', () => setOpen(true));
-  root.addEventListener('mouseleave', () => setOpen(false));
+  const hoverIn = () => { want = true; clearTimeout(hoverTimer); hoverTimer = setTimeout(() => setOpen(true), 120); };
+  const hoverOut = () => {
+    want = false;
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => { if (!root.matches(':hover')) setOpen(false); else want = true; }, 450);
+  };
+  root.addEventListener('mouseenter', hoverIn);
+  root.addEventListener('mouseleave', hoverOut);
   const poll = async (full) => {
     const m = await api.mediaState(false).catch(() => null);
     if (m && m.title) {
@@ -177,12 +193,27 @@ function island(root) {
 }
 
 function clock(root) {
-  const draw = () => {
+  let draw = () => {
     const c = store.get();
     root.innerHTML = `<div class="ov-clock ${c.layoutUnlocked ? 'unlocked' : ''}" ${c.layoutUnlocked ? 'data-tauri-drag-region' : ''}>${clockHTML(c.theme, new Date(), { h24: c.h24 })}</div>`;
   };
+  // The window takes the size of the clock, so no layout is cut off.
+  let last = '';
+  const fit = async () => {
+    const x = await W();
+    const el = root.querySelector('.ov-clock');
+    if (!x || !el) return;
+    const w = Math.ceil(el.offsetWidth), h = Math.ceil(el.offsetHeight);
+    const k = `${w}x${h}`;
+    if (!w || !h || k === last) return;
+    last = k;
+    await x.w.setSize(new x.LogicalSize(w, h)).catch(() => {});
+  };
+  const draw0 = draw;
+  draw = () => { draw0(); fit(); };
   setupMovable(root, 'clock');
   draw();
+  document.fonts?.ready.then(() => { last = ''; fit(); });
   const tick = store.get().theme.clock === 'ring' || store.get().theme.clock === 'mono' ? 250 : 1000;
   setInterval(draw, tick);
   return () => draw();
@@ -223,7 +254,11 @@ function deskWidget(root) {
   const draw = () => {
     const c = store.get(), e = entry();
     if (!e) return;
+    const w = WIDGETS[e.type];
+    // Interactive widgets keep what the user typed: draw them only once.
+    if (w?.interactive && root.querySelector('.dw')) { root.firstElementChild.classList.toggle('unlocked', !!c.layoutUnlocked); return; }
     root.innerHTML = `<div class="ov-dw ${c.layoutUnlocked ? 'unlocked' : ''}">${widgetHTML(e.type, res, e.opts)}</div>`;
+    w?.mount?.(root.querySelector('.dw'), { ...defaultOpts(e.type), ...e.opts });
   };
   const load = async () => {
     const e = entry();
@@ -231,15 +266,15 @@ function deskWidget(root) {
     res = await loadWidget(e.type, e.opts, store.get());
     draw();
   };
-  setupMovable(root, `dw-${id}`);
+  const e0 = entry();
+  setupMovable(root, `dw-${id}`, !!WIDGETS[e0?.type]?.interactive);
   draw();
   load();
-  const e0 = entry();
-  if (e0) setInterval(load, Math.max(1, WIDGETS[e0.type]?.every || 30) * 60e3);
+  if (e0 && WIDGETS[e0.type]?.every) setInterval(load, Math.max(1, WIDGETS[e0.type].every) * 60e3);
   return () => {
     const e = entry();
     const k = JSON.stringify(e?.opts || {});
-    if (k !== key) { key = k; res = null; draw(); load(); } else draw();
+    if (k !== key) { key = k; res = null; root.innerHTML = ''; draw(); load(); } else draw();
   };
 }
 
@@ -265,8 +300,11 @@ function live(root) {
     handle = runScene(cv, scene, th.wall.colors, { scale: scale(), fps: 30 });
     if (wx) handle.setWeather(wx);
   };
+  // "Follow the weather" fills in for still pictures only: a theme's own
+  // scene or a clip the user picked always wins.
+  const followWx = (c, src) => src === 'live:weather' || (!!c.weatherWall && !/^(live|video):/.test(src));
   const pickVideo = (c, src) => {
-    if (c.weatherWall || src === 'live:weather') return videoForWeather(wx);
+    if (followWx(c, src)) return videoForWeather(wx);
     if (src.startsWith('video:')) return videoByKey(src.slice(6));
     return null;
   };
@@ -291,8 +329,8 @@ function live(root) {
     const th = c.theme;
     const src = sourceFor(c, th);
     const scene = src.startsWith('live:') ? src.slice(5) : (th.live || 'weather');
-    if (c.weatherWall || scene === 'weather' || src === 'live:weather') wx = await weather(c);
-    runCanvas(c.weatherWall ? 'weather' : scene, th);
+    if (followWx(c, src) || scene === 'weather') wx = await weather(c);
+    runCanvas(followWx(c, src) ? 'weather' : scene, th);
     if (wx) handle?.setWeather(wx);
     await showVideo(pickVideo(c, src));
   };
@@ -311,11 +349,11 @@ function live(root) {
 }
 
 /** Widgets are click-through until "Move widgets" is on; then they drag. */
-async function setupMovable(root, name) {
+async function setupMovable(root, name, interactive = false) {
   const x = await W();
   if (!x) return;
   const apply = async (c) => {
-    await x.w.setIgnoreCursorEvents(!c.layoutUnlocked).catch(() => {});
+    await x.w.setIgnoreCursorEvents(!interactive && !c.layoutUnlocked).catch(() => {});
   };
   apply(store.get());
   store.onChange(apply);

@@ -236,3 +236,5 @@ select, .saveRow input, .geo input { padding: 8px 10px; border-radius: 9px; bord
 .dw-opt select { max-width: 200px; padding: 5px 8px; border-radius: 8px; background: var(--s-panel2); border: 1px solid var(--s-line); }
 .dw-opt .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .dw-mine h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.wgroup { display: flex; align-items: center; gap: 8px; margin: 22px 0 10px; font-size: 15px; }
+video.wimg.wvid { display: block; width: 100%; object-fit: cover; background: #0b0f1a; }

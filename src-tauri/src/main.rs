@@ -8,6 +8,7 @@ mod media;
 mod net;
 mod shell;
 mod system;
+mod taskbar;
 mod winstyle;
 
 use tauri::{
@@ -119,6 +120,8 @@ fn main() {
             shell::file_icon,
             shell::start_menu_apps,
             shell::launch,
+            shell::dock_activate,
+            taskbar::taskbar_shape,
             media::media_state,
             media::media_control,
             net::http_get,
@@ -126,6 +129,8 @@ fn main() {
         .setup(|app| {
             let handle = app.handle().clone();
             winstyle::start(&handle);
+            shell::track_foreground();
+            desktop::keep_cards_at_bottom(handle.clone());
             {
                 // A shortcut taken by another app must not stop SPINNAKER from starting.
                 use tauri_plugin_global_shortcut::GlobalShortcutExt;
@@ -185,6 +190,12 @@ fn main() {
                 }
             }
         })
-        .run(tauri::generate_context!())
-        .expect("error while running SPINNAKER");
+        .build(tauri::generate_context!())
+        .expect("error while building SPINNAKER")
+        .run(|_, event| {
+            // Give Windows its own taskbar back when SPINNAKER quits.
+            if let tauri::RunEvent::Exit = event {
+                taskbar::reset();
+            }
+        });
 }

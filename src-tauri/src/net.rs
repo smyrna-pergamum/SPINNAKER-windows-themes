@@ -16,6 +16,17 @@ const ALLOWED: &[&str] = &[
     "https://uselessfacts.jsph.pl/api/v2/",
     "https://images-api.nasa.gov/search?",
     "https://api.wheretheiss.at/v1/",
+    "https://api.open-meteo.com/v1/forecast?",
+    "https://ipwho.is/",
+    "https://query1.finance.yahoo.com/v8/finance/chart/",
+    "https://api.mymemory.translated.net/get?",
+    "https://news.google.com/rss",
+    "https://hn.algolia.com/api/v1/search",
+    "https://api.spaceflightnewsapi.net/v4/articles/",
+    "https://ll.thespacedevs.com/2.2.0/launch/upcoming/",
+    "https://v2.jokeapi.dev/joke/",
+    "https://api.alternative.me/fng/",
+    "https://services.swpc.noaa.gov/products/",
 ];
 
 #[tauri::command]
@@ -26,7 +37,7 @@ pub async fn http_get(url: String) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let resp = ureq::get(&url)
             .set("User-Agent", "SPINNAKER-widgets")
-            .set("Accept", "application/json")
+            .set("Accept", "application/json, application/rss+xml, application/xml;q=0.9, */*;q=0.5")
             .timeout(Duration::from_secs(20))
             .call()
             .map_err(|e| e.to_string())?;

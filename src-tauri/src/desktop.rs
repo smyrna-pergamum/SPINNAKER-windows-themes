@@ -72,3 +72,43 @@ pub fn refresh_wallpaper() {
         }
     }
 }
+
+/// Desktop cards (clock, widgets, weather, added widgets) belong under every
+/// app window. Windows forgets "always on bottom" when such a window is
+/// created or resized, so this thread pushes them back down once a second.
+pub fn keep_cards_at_bottom(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_millis(1000));
+        for (label, win) in app.webview_windows() {
+            let card = matches!(label.as_str(), "clock" | "widgets" | "weather") || label.starts_with("dw-");
+            if !card {
+                continue;
+            }
+            let Ok(h) = win.hwnd() else { continue };
+            let hwnd = HWND(h.0);
+            unsafe {
+                // Already at the bottom when nothing visible sits below it.
+                let mut below = GetWindow(hwnd, GW_HWNDNEXT).ok();
+                let mut covered = false;
+                while let Some(b) = below {
+                    if b.is_invalid() {
+                        break;
+                    }
+                    if IsWindowVisible(b).as_bool() && GetWindowLongW(b, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW.0 == 0 {
+                        let mut cls = [0u16; 32];
+                        let n = GetClassNameW(b, &mut cls) as usize;
+                        let c = String::from_utf16_lossy(&cls[..n]);
+                        if c != "Progman" && c != "WorkerW" {
+                            covered = true;
+                            break;
+                        }
+                    }
+                    below = GetWindow(b, GW_HWNDNEXT).ok();
+                }
+                if covered {
+                    let _ = SetWindowPos(hwnd, Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+                }
+            }
+        }
+    });
+}

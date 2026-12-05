@@ -165,3 +165,22 @@ Looping video wallpapers are downloaded from Pexels on first use (1080p) and are
 | Thunderstorm at Night with Lightning Strikes | Guidance Pillar Production | https://www.pexels.com/video/11025478/ |
 | Lightning Strikes at Night | Jose Gabriel Ortega Castro | https://www.pexels.com/video/9711025/ |
 | A Footage of a Foggy Morning | Pexels | https://www.pexels.com/video/6057656/ |
+| Sea Waves Crashing on Beach Shore | Milan | https://www.pexels.com/video/4885676/ |
+| Ocean Waves Crashing on the Seashore | Itai Perelman Nasich | https://www.pexels.com/video/5659509/ |
+| Crashing Waves on a Stormy Seashore | Engin Akyurt | https://www.pexels.com/video/6193979/ |
+| Drone Footage of Sand Dunes | Michał Polak | https://www.pexels.com/video/8774553/ |
+| Sunrise in the Desert, Time Lapse | Pexels | https://www.pexels.com/video/4361417/ |
+| Desert Dunes at Dusk, Saudi Arabia | Pexels | https://www.pexels.com/video/19745259/ |
+| Spring Flowers Swaying in the Wind | Pexels | https://www.pexels.com/video/856164/ |
+| Sunflower Field in Summer | ArtHouse Studio | https://www.pexels.com/video/5104863/ |
+| Sun Shining through Tall Grass | Pexels | https://www.pexels.com/video/15570069/ |
+| Autumn Leaves Falling From a Tree | Ray Notes | https://www.pexels.com/video/10132396/ |
+| Snow Covered Forest | Sven Förter | https://www.pexels.com/video/6734893/ |
+| Road through a Snowy Winter Forest | I Am Sorin | https://www.pexels.com/video/10852390/ |
+| Tropical Beach Resort from Above | Shiyaz | https://www.pexels.com/video/4010511/ |
+| Small Tropical Island from Above | Hiurich G. | https://www.pexels.com/video/13330454/ |
+| Beach with Turquoise Water | Nino Souza | https://www.pexels.com/video/16451463/ |
+
+## Desktop widget data
+
+Widgets read free public services that need no key: Frankfurter (ECB rates), CoinGecko, ZenQuotes, Wikipedia / Wikimedia feeds and Commons, Nager.Date, USGS earthquakes, Open-Meteo (weather, air quality), Hacker News and its Algolia search, Useless Facts, NASA Image Library, Where the ISS at, ipwho.is, Yahoo Finance chart data, MyMemory translation, Google News RSS, Spaceflight News API, The Space Devs, JokeAPI, alternative.me Fear & Greed index and NOAA SWPC. Each service keeps its own terms; SPINNAKER only shows their data.

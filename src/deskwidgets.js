@@ -2,23 +2,11 @@
 // key (picked from the public-apis catalogue at free-apis.github.io).
 // Each type knows its size, how often to refresh, how to load its data and
 // how to draw it. Data comes through the backend's allow-listed http_get.
-import { api } from './api.js';
 import { esc } from './components.js';
 import { icon } from './icons.js';
 import { t, lang } from './i18n.js';
-
-const locale = () => ({ en: 'en-GB', de: 'de-DE', tr: 'tr-TR' }[lang()] || 'en-GB');
-const pad = (n) => String(n).padStart(2, '0');
-const num = (v, d = 2) => Number(v).toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
-
-async function getJSON(url) {
-  const text = await api.httpGet(url);
-  if (text == null) throw new Error('offline');
-  return JSON.parse(text);
-}
-
-const head = (ic, title, extra = '') => `<div class="dw-head">${icon(ic, 16)}<b class="sp-display">${esc(title)}</b>${extra}</div>`;
-const empty = (msg) => `<div class="dw-empty sp-muted">${esc(msg)}</div>`;
+import { locale, pad, num, getJSON, head, empty } from './dw-util.js';
+import { MORE } from './deskwidgets-more.js';
 
 const CURRENCIES = ['EUR', 'USD', 'TRY', 'GBP', 'CHF', 'JPY', 'CNY', 'SEK', 'NOK', 'PLN', 'CAD', 'AUD'];
 const COUNTRIES = ['TR', 'DE', 'AT', 'CH', 'GB', 'US', 'FR', 'NL', 'IT', 'ES'];
@@ -130,19 +118,26 @@ export const WIDGETS = {
     render: (d) => `${head('lightbulb', t('dw.fact'))}<p class="dw-quote">${esc(d.text)}</p>`,
   },
   nasa: {
+    // A slow slideshow: six pictures fade into each other while each one
+    // drifts and zooms a little. A new set is picked on every refresh.
     ic: 'telescope', size: [360, 300], every: 240,
     defaults: () => ({ topic: 'nebula' }),
     options: { topic: NASA_TOPICS },
     load: async (o) => {
-      const j = await getJSON(`https://images-api.nasa.gov/search?q=${encodeURIComponent(o.topic)}&media_type=image&page_size=60`);
+      const j = await getJSON(`https://images-api.nasa.gov/search?q=${encodeURIComponent(o.topic)}&media_type=image&page_size=80`);
       const items = (j.collection?.items || []).filter((i) => i.links?.[0]?.href);
       if (!items.length) return null;
-      const day = Math.floor(Date.now() / 864e5);
-      const it = items[day % items.length];
-      return { img: it.links[0].href.replace(/^http:/, 'https:'), title: it.data?.[0]?.title || '', center: it.data?.[0]?.center || 'NASA' };
+      const pick = [...items].sort(() => Math.random() - 0.5).slice(0, 6);
+      while (pick.length < 6) pick.push(pick[pick.length % items.length] || items[0]);
+      return pick.map((it) => ({ img: it.links[0].href.replace(/^http:/, 'https:'), title: it.data?.[0]?.title || '', center: it.data?.[0]?.center || 'NASA' }));
     },
-    render: (d) => (d ? `<div class="dw-photo" style="background-image:url('${esc(d.img)}')"></div>
-      <div class="dw-caption">${icon('telescope', 14)}<span class="dw-ell">${esc(d.title)}</span><small>${esc(d.center)}</small></div>` : `${head('telescope', t('dw.nasa'))}${empty(t('dw.nothing'))}`),
+    render: (d) => {
+      const list = Array.isArray(d) ? d : d ? [d] : [];
+      if (!list.length) return `${head('telescope', t('dw.nasa'))}${empty(t('dw.nothing'))}`;
+      return `<div class="dw-slides">${list.map((s, i) => `<div class="dw-slide ${i % 2 ? 'alt' : ''}" style="animation-delay:${i * 8 - 1}s">
+        <div class="dw-photo" style="background-image:url('${esc(s.img)}')"></div>
+        <div class="dw-caption">${icon('telescope', 14)}<span class="dw-ell">${esc(s.title)}</span><small>${esc(s.center)}</small></div></div>`).join('')}</div>`;
+    },
   },
   iss: {
     ic: 'satellite', size: [300, 220], every: 1,
@@ -156,6 +151,7 @@ export const WIDGETS = {
         <ul class="dw-rows compact"><li><span>${lat} · ${lon}</span></li><li><small class="sp-muted">${num(d.altitude, 0)} km · ${num(d.velocity, 0)} km/h</small></li></ul>`;
     },
   },
+  ...MORE,
 };
 
 export const WIDGET_IDS = Object.keys(WIDGETS);
