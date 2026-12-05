@@ -2,7 +2,7 @@
 
 <h1 align="center">SPINNAKER</h1>
 
-<p align="center"><b>Theme studio for Windows 11.</b> 66 complete desktop themes, 11 of them animated — wallpaper, lock screen,
+<p align="center"><b>Theme studio for Windows 11.</b> 68 complete desktop themes, 12 of them animated — wallpaper, lock screen,
 accent colors, dark mode, window borders — plus a live weather wallpaper, a themed dock, a dynamic island, a launcher,
 a desktop clock, a weather widget and more.<br>
 English · Deutsch · Türkçe</p>

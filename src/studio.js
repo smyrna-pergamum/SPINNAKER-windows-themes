@@ -724,7 +724,7 @@ async function settings(el) {
     </section>
     <section class="card about">
       <img src="/logo.png" alt="">
-      <div><h3>SPINNAKER 1.2.0</h3><p>${esc(t('set.about'))}</p>
+      <div><h3>SPINNAKER 1.3.0</h3><p>${esc(t('set.about'))}</p>
       <p class="muted small">${esc(t('set.credits'))}</p>
       <div class="actions"><button class="btn" data-link="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes">${icon('code-xml', 16)}GitHub</button><button class="btn" data-link="https://github.com/smyrna-pergamum/SPINNAKER-windows-themes/blob/main/CREDITS.md">${icon('camera', 16)}${esc(t('set.photoCredits'))}</button></div></div>
     </section>`;
